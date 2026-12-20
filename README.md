@@ -2,7 +2,7 @@
 
 Mapa interactivo en español para **Mount & Blade: Warband — Viking Conquest** con **398 ubicaciones reales** calibradas directamente desde los datos del juego (`parties.txt`). Funciona en navegador desde PC, celular o tablet.
 
-👉 **[Abrir el Mapa Interactivo]([https://TU-USUARIO.github.io/TU-REPOSITORIO/](https://darkatus152.github.io/Mapa-Mount-and-Blade-Warban-Viking-Conquest/))**
+👉 **[Abrir el Mapa Interactivo](https://darkatus152.github.io/Mapa-Mount-and-Blade-Warban-Viking-Conquest/)**
 
 ---
 
