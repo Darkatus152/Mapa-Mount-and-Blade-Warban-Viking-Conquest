@@ -41,4 +41,4 @@ Mapa interactivo en español para **Mount & Blade: Warband — Viking Conquest**
 
 ## ℹ️ Nota y créditos
 
-Esta aplicación web interactiva es una herramienta independiente y no oficial. Los nombres, coordenadas (`parties.txt`) y la imagen base del terreno provienen de *Mount & Blade: Warband — Viking Conquest* (desarrollado por Brytenwalda y publicado por TaleWorlds Entertainment).
+Esta aplicación web interactiva es una herramienta independiente y no oficial. Los nombres, coordenadas (`parties.txt`) y la imagen base del terreno provienen de *Mount & Blade: Warband — Viking Conquest* (desarrollado por Brytenwalda y publicado por TaleWorlds Entertainment) Y FANS.
