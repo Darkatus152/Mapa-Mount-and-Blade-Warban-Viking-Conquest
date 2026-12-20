@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atlas Completo — Mount & Blade: Viking Conquest (398 Ubicaciones)</title>
+<style>
+  :root {
+    --bg: #0c1218;
+    --panel: #121a22;
+    --panel-2: #18232e;
+    --border: #2a3a4a;
+    --gold: #d9a441;  
+    --gold-soft: #f0cb75;
+    --text: #e6ecf2;
+    --muted: #93a4b5;
+    --danger: #d94c4c;
+    --safe: #48b885;
+    --cyan: #58b9e6;
+    --purple: #b589e6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  .app { display: flex; height: 100vh; width: 100vw; }
+
+  /* PANEL LATERAL */
+  .sidebar {
+    width: 380px; max-width: 92vw; background: var(--panel);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    z-index: 20; transition: transform .25s ease;
+  }
+  .sidebar.collapsed { transform: translateX(-100%); position: absolute; height: 100%; }
+  .header {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #17222d, #121a22);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .header h1 {
+    margin: 0; font-size: 15px; letter-spacing: .5px; color: var(--gold-soft);
+    text-transform: uppercase;
+  }
+  .header small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--border); background: #0f161d;
+  }
+  .tab-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 10px 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    border-bottom: 2px solid transparent; transition: .15s;
+  }
+  .tab-btn.active { color: var(--gold-soft); border-bottom-color: var(--gold); background: var(--panel); }
+
+  .tab-body { flex: 1; overflow-y: auto; padding: 12px; display: none; }
+  .tab-body.active { display: flex; flex-direction: column; gap: 10px; }
+
+  input[type="text"], select {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 10px; border-radius: 6px; font-size: 13px;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus { border-color: var(--gold); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 4px 8px; border-radius: 999px; font-size: 11px; cursor: pointer;
+    user-select: none; transition: .15s;
+  }
+  .chip.active { background: rgba(217,164,65,.18); border-color: var(--gold); color: var(--gold-soft); }
+
+  .stats-bar {
+    font-size: 11px; color: var(--muted); display: flex; justify-content: space-between;
+    padding: 2px 2px;
+  }
+  .results {
+    display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1;
+    min-height: 200px;
+  }
+  .item {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px;
+    padding: 8px 10px; cursor: pointer; transition: .15s;
+  }
+  .item:hover, .item.selected { border-color: var(--gold); background: #1e2c3a; }
+  .item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .item-name { font-weight: 700; font-size: 13px; color: #fff; }
+  .badge {
+    font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .b-town { background: rgba(217,164,65,.22); color: var(--gold-soft); }
+  .b-castle { background: rgba(88,185,230,.2); color: var(--cyan); }
+  .b-village { background: rgba(72,184,133,.18); color: #7be0b0; }
+  .b-special { background: rgba(181,137,230,.22); color: var(--purple); }
+  .b-monastery { background: rgba(235,160,120,.22); color: #f2b48d; }
+  .b-hof { background: rgba(217,76,76,.22); color: #f08a8a; }
+  .b-resource { background: rgba(160,185,205,.22); color: #c7d9e8; }
+  .b-training { background: rgba(110,180,255,.22); color: #9bcaff; }
+  .b-farm { background: rgba(168,214,114,.22); color: #c9eb9e; }
+  .b-infra { background: rgba(217,155,102,.22); color: #f0c197; }
+  .b-danger { background: rgba(217,76,76,.26); color: #ff9c9c; }
+  .item-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .card {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; font-size: 12px;
+  }
+  .card h3 { margin: 0 0 8px 0; font-size: 13px; color: var(--gold-soft); }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.05);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .btn {
+    background: var(--gold); color: #111; border: none; padding: 8px 10px;
+    border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer;
+    width: 100%;
+  }
+  .btn:hover { background: var(--gold-soft); }
+  .btn.active-edit { background: var(--safe); color: #08150e; }
+  .btn-ghost {
+    background: transparent; color: var(--text); border: 1px solid var(--border);
+    padding: 6px 9px; border-radius: 6px; font-size: 12px; cursor: pointer;
+  }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold-soft); }
+  .alert {
+    padding: 8px; border-radius: 6px; font-size: 11.5px; margin-top: 6px; line-height: 1.4;
+  }
+  .alert-warn { background: rgba(217,164,65,.16); border: 1px solid rgba(217,164,65,.45); color: var(--gold-soft); }
+  .alert-ok { background: rgba(72,184,133,.16); border: 1px solid rgba(72,184,133,.45); color: #9be8c2; }
+
+  /* ESCENARIO DEL MAPA */
+  .stage {
+    flex: 1; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 45% 45%, #162838 0%, #0b141d 65%, #070d14 100%);
+    cursor: grab; user-select: none;
+  }
+  .stage:active { cursor: grabbing; }
+  svg#mapSvg { width: 100%; height: 100%; display: block; }
+
+  .floating-controls {
+    position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 15;
+  }
+  .fab {
+    width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(18,26,34,.92); color: var(--text); font-size: 16px; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .fab:hover { border-color: var(--gold); color: var(--gold-soft); }
+  .fab.active-edit { border-color: var(--safe); color: var(--safe); background: rgba(20,44,33,.95); }
+  .menu-toggle { position: absolute; top: 12px; left: 12px; z-index: 25; display: none; }
+
+  .zoom-pill {
+    position: absolute; bottom: 12px; left: 12px; z-index: 15;
+    background: rgba(18,26,34,.92); border: 1px solid var(--border);
+    padding: 5px 11px; border-radius: 999px; font-size: 11px; color: var(--muted);
+  }
+  .zoom-pill.edit-pill { border-color: var(--safe); color: #9be8c2; }
+
+  /* TARJETA INFORMATIVA */
+  .info-card {
+    position: absolute; bottom: 14px; right: 14px; width: 330px; max-width: calc(100vw - 28px);
+    background: rgba(18,26,34,.96); border: 1px solid var(--gold); border-radius: 10px;
+    padding: 12px 14px; z-index: 18; display: none; box-shadow: 0 12px 30px rgba(0,0,0,.55);
+  }
+  .info-card.open { display: block; }
+  .info-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .info-title { font-size: 16px; font-weight: 800; color: var(--gold-soft); margin: 0; }
+  .info-close { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; line-height: 1; }
+  .info-meta { font-size: 12px; color: var(--muted); margin: 4px 0 8px 0; }
+  .info-desc { font-size: 12.5px; line-height: 1.45; color: var(--text); margin: 0 0 8px 0; }
+  .info-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .info-actions { display: flex; gap: 6px; }
+
+  /* SVG */
+  .route-line {
+    fill: none; stroke-width: 2.2; stroke-dasharray: 7 5;
+    animation: dash 18s linear infinite; pointer-events: none; opacity: 0.85;
+  }
+  @keyframes dash { to { stroke-dashoffset: -120; } }
+  .pulse-ring {
+    fill: none; stroke: var(--gold-soft); stroke-width: 2.5;
+    transform-box: fill-box; transform-origin: center;
+    animation: pulse 1.6s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(.8); opacity: 1; }
+    100% { transform: scale(2.8); opacity: 0; }
+  }
+  .map-label {
+    font-size: 9px; fill: #eef4fa; paint-order: stroke;
+    stroke: #091017; stroke-width: 2.6px; stroke-linejoin: round;
+    pointer-events: none; font-weight: 600;
+  }
+  .hide-labels .map-label { opacity: 0; transition: opacity .15s; }
+  .hide-labels .marker-node:hover .map-label { opacity: 1; }
+
+  .edit-active .marker-node { cursor: move !important; }
+  .edit-active .map-label { opacity: 1 !important; }
+  .edit-active .marker-node:hover circle,
+  .edit-active .marker-node:hover rect,
+  .edit-active .marker-node:hover polygon { stroke: #ffca58; stroke-width: 2.4px; }
+  .edit-active .is-edited circle,
+  .edit-active .is-edited rect,
+  .edit-active .is-edited polygon { stroke: #48b885; stroke-width: 2px; }
+  .dragging-node { opacity: 0.78; }
+
+  .kingdom-label {
+    font-size: 13px; fill: rgba(240,203,117,.72); font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    paint-order: stroke; stroke: #070d14; stroke-width: 3px;
+    pointer-events: none;
+  }
+
+  @media (max-width: 820px) {
+    .menu-toggle { display: grid; }
+    .sidebar { position: absolute; height: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <button class="fab menu-toggle" id="menuToggle" title="Mostrar u ocultar panel">☰</button>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="header">
+      <div>
+        <h1>Atlas de Viking Conquest</h1>
+        <small id="totalCountLabel">Cargando ubicaciones...</small>
+      </div>
+      <button class="btn-ghost" id="resetViewBtn" title="Reiniciar vista">⟲</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="search">Buscar</button>
+      <button class="tab-btn" data-tab="campaign">Capas y Guía</button>
+      <button class="tab-btn" data-tab="tools">Herramientas</button>
+    </div>
+
+    <!-- PESTAÑA 1: BUSCAR -->
+    <section class="tab-body active" id="tab-search">
+      <input type="text" id="searchInput" placeholder="Buscar ciudad, aldea, puente, piratas, granja..." autocomplete="off" />
+
+      <div class="chips" id="typeChips">
+        <span class="chip active" data-type="all">Todas</span>
+        <span class="chip" data-type="town">Ciudades (29)</span>
+        <span class="chip" data-type="castle">Castillos (90)</span>
+        <span class="chip" data-type="village">Aldeas (150)</span>
+        <span class="chip" data-type="monastery">Monasterios (29)</span>
+        <span class="chip" data-type="special">Especiales y templos (23)</span>
+        <span class="chip" data-type="resource">Recursos, granjas y entreno (31)</span>
+        <span class="chip" data-type="infra">Puentes y muelles (24)</span>
+        <span class="chip" data-type="danger">⚠ Peligros (22)</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr auto auto; gap:6px; align-items:center;">
+        <select id="kingdomSelect"><option value="all">Todos los reinos (21)</option></select>
+        <span class="chip" id="portChip" title="Solo asentamientos con puerto">⚓ Puerto</span>
+        <span class="chip" id="shopChip" title="Talleres recomendados">⚒ Taller</span>
+      </div>
+
+      <div class="stats-bar">
+        <span id="matchCount">0 resultados</span>
+        <span style="color:var(--gold-soft)">Clic para enfocar</span>
+      </div>
+
+      <div class="results" id="resultsList"></div>
+    </section>
+
+    <!-- PESTAÑA 2: CAPAS Y GUÍA -->
+    <section class="tab-body" id="tab-campaign">
+      <div class="card">
+        <h3>Capas visibles en el mapa</h3>
+        <div class="toggle-row"><span>Ciudades (29)</span><input type="checkbox" id="chkTowns" checked></div>
+        <div class="toggle-row"><span>Castillos y fortalezas (90)</span><input type="checkbox" id="chkCastles" checked></div>
+        <div class="toggle-row"><span>Aldeas (150) <small style="color:var(--muted)">(o auto al acercar)</small></span><input type="checkbox" id="chkVillages"></div>
+        <div class="toggle-row"><span>Monasterios (29)</span><input type="checkbox" id="chkMonasteries" checked></div>
+        <div class="toggle-row"><span>Lugares especiales y templos (23)</span><input type="checkbox" id="chkSpecials" checked></div>
+        <div class="toggle-row"><span>Canteras, minas, aserraderos y ferris (16)</span><input type="checkbox" id="chkResources"></div>
+        <div class="toggle-row"><span>Granjas y campos de entrenamiento (15)</span><input type="checkbox" id="chkTrainingFarms"></div>
+        <div class="toggle-row"><span>Puentes y embarcaderos (24)</span><input type="checkbox" id="chkInfra"></div>
+        <div class="toggle-row"><span style="color:#ff9c9c;">⚠ Zonas de peligro: bandidos y piratas (22)</span><input type="checkbox" id="chkDanger"></div>
+        <div class="toggle-row"><span>Etiquetas de los 21 reinos</span><input type="checkbox" id="chkKingdoms"></div>
+        <div class="toggle-row"><span>Mostrar nombres fijos sobre puntos</span><input type="checkbox" id="chkLabels"></div>
+        <div class="toggle-row"><span>Rutas comerciales marítimas</span><input type="checkbox" id="chkRoutes" checked></div>
+        <div class="toggle-row"><span>Talleres recomendados</span><input type="checkbox" id="chkWorkshops" checked></div>
+        <div class="toggle-row"><span>Mis marcadores guardados</span><input type="checkbox" id="chkCustom" checked></div>
+      </div>
+
+      <div class="card">
+        <h3>Circuito comercial recomendado</h3>
+        <div class="alert alert-ok">
+          <strong>Norte (Ribe ↔ Tunsberg):</strong> Compra madera, alquitrán, hierro, esteatita y pieles baratas en aldeas nórdicas.
+        </div>
+        <div class="alert alert-warn">
+          <strong>Inglaterra (Dunwic / Lundenwic / Jorvik):</strong> Vende bienes nórdicos y compra <strong>lana barata en aldeas inglesas</strong> para llevarla a Dorestad, Ribe o Tunsberg.
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Talleres rentables</h3>
+        <p style="margin:0; line-height:1.45; color:var(--muted);">
+          • <strong style="color:#fff">Ribe:</strong> Cervecería (~2,500 peniques) — económica para empezar.<br>
+          • <strong style="color:#fff">Tunsberg:</strong> Herrería (~3,500 peniques) — hierro local abundante.<br>
+          • <strong style="color:#fff">Dunwic / Lundenwic / Jorvik:</strong> Telar de lana (~6,000 peniques) — alto retorno por lana barata.
+        </p>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: HERRAMIENTAS -->
+    <section class="tab-body" id="tab-tools">
+      <div class="card">
+        <h3>Medir ruta (Barco vs. Tierra)</h3>
+        <select id="routeFrom" style="margin-bottom:6px;"></select>
+        <select id="routeTo" style="margin-bottom:8px;"></select>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" id="calcRouteBtn">Calcular viaje</button>
+          <button class="btn-ghost" id="clearRouteBtn">Limpiar</button>
+        </div>
+        <div id="routeOutput" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Marcadores personalizados</h3>
+        <input type="text" id="pinName" placeholder="Ej: Flota vikinga, botín, aldea con lana..." style="margin-bottom:6px;" />
+        <button class="btn" id="addPinModeBtn">Colocar marcador (clic en el mapa)</button>
+        <div id="customPinsList" style="margin-top:8px; display:flex; flex-direction:column; gap:5px;"></div>
+      </div>
+
+      <div class="card" style="border-color: var(--safe);">
+        <h3>🛠 Ajuste fino manual (opcional)</h3>
+        <p style="margin:0 0 8px 0; color:var(--muted); line-height:1.4;">
+          Todos los puntos ya están calibrados desde el archivo del juego. Usa este modo solo si quieres mover manualmente algún punto unos píxeles.
+        </p>
+        <button class="btn" id="toggleEditBtn" style="margin-bottom:6px;">Activar modo editor (Arrastrar)</button>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:8px;" id="editCounter">Ajustes manuales: 0</div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-ghost" id="btnCopyCoords" style="flex:1">📋 Copiar ajustes</button>
+          <button class="btn-ghost" id="btnResetCoords" title="Borrar ajustes manuales">🗑 Reiniciar</button>
+        </div>
+        <div id="copyFeedback" style="font-size:11px; color:#9be8c2; margin-top:6px;"></div>
+      </div>
+    </section>
+  </aside>
+
+  <main class="stage" id="stage">
+    <svg id="mapSvg" viewBox="0 0 1000 1120" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arrowGold" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#f0cb75"/>
+        </marker>
+        <marker id="arrowCyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#58b9e6"/>
+        </marker>
+      </defs>
+
+      <g id="viewport">
+        <image id="customBgImage" href="mapa.jpg" x="0" y="0" width="1000" height="1120" opacity="1" preserveAspectRatio="xMidYMid meet" />
+        <g id="dangerAreasLayer"></g>
+        <g id="routesLayer"></g>
+        <g id="measureLayer"></g>
+        <g id="kingdomsLayer"></g>
+        <g id="infraLayer"></g>
+        <g id="resourcesLayer"></g>
+        <g id="trainingFarmsLayer"></g>
+        <g id="villagesLayer"></g>
+        <g id="castlesLayer"></g>
+        <g id="monasteriesLayer"></g>
+        <g id="specialsLayer"></g>
+        <g id="dangerMarkersLayer"></g>
+        <g id="townsLayer"></g>
+        <g id="workshopsLayer"></g>
+        <g id="customPinsLayer"></g>
+        <g id="focusLayer"></g>
+      </g>
+    </svg>
+
+    <div class="floating-controls">
+      <button class="fab" id="zoomInBtn" title="Acercar">+</button>
+      <button class="fab" id="zoomOutBtn" title="Alejar">−</button>
+      <button class="fab" id="fabEditBtn" title="Activar o desactivar modo editor">🛠</button>
+    </div>
+
+    <div class="zoom-pill" id="zoomStatus">Zoom: 100% · Pasa el ratón sobre un punto para ver su nombre</div>
+
+    <div class="info-card" id="infoCard">
+      <div class="info-head">
+        <h2 class="info-title" id="infoTitle">—</h2>
+        <button class="info-close" id="infoClose" title="Cerrar">×</button>
+      </div>
+      <div class="info-meta" id="infoMeta">—</div>
+      <div class="info-tags" id="infoTags"></div>
+      <p class="info-desc" id="infoDesc">—</p>
+      <div class="info-actions">
+        <button class="btn-ghost" id="btnSetFrom" style="flex:1">Origen de ruta</button>
+        <button class="btn-ghost" id="btnSetTo" style="flex:1">Destino de ruta</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ==================== 0. CALIBRACIÓN EXACTA DESDE parties.txt ====================
+const toMapX = gx => Math.round(gx * 1.869292 + 434.754);
+const toMapY = gy => Math.round(gy * -1.860453 + 577.816);
+
+const SAVED_COORDS = {};
+let localCoords = JSON.parse(localStorage.getItem("vc_saved_coords_v2") || "{}");
+const getOverride = (key, origKey) => localCoords[key] || SAVED_COORDS[key] || (origKey ? (localCoords[origKey] || SAVED_COORDS[origKey]) : null);
+
+// ==================== 1. LOS 21 REINOS EN ESPAÑOL ====================
+const KINGDOMS = [
+  { id:"Alban", name:"Reino de Alban (Escocia)", short:"Alban (Escocia)", gx:110.83, gy:117.79 },
+  { id:"Alt Clut", name:"Reino de Alt Clut (Strathclyde)", short:"Alt Clut", gx:-15.51, gy:70.81 },
+  { id:"Brycheiniog", name:"Reino de Brycheiniog", short:"Brycheiniog", gx:-47.36, gy:-146.76 },
+  { id:"Connachta", name:"Reino de Connachta", short:"Connachta", gx:-189.75, gy:62.44 },
+  { id:"Cornubia", name:"Reino de Cornubia (Cornualles)", short:"Cornubia (Cornualles)", gx:-122.80, gy:-171.35 },
+  { id:"Danmark", name:"Reino de Dinamarca (Danmark)", short:"Dinamarca", gx:210.00, gy:-110.00 },
+  { id:"East Engle", name:"Reino de Anglia Oriental (East Engle)", short:"Anglia Oriental", gx:120.97, gy:-180.84 },
+  { id:"Friese", name:"Reino de Frisia (Friese)", short:"Frisia", gx:159.46, gy:-246.90 },
+  { id:"Glywyssing", name:"Reino de Glywyssing", short:"Glywyssing", gx:-56.50, gy:-161.50 },
+  { id:"Gwynedd", name:"Reino de Gwynedd (Gales)", short:"Gwynedd (Gales)", gx:-70.09, gy:-87.82 },
+  { id:"Laigin", name:"Reino de Laigin (Leinster)", short:"Laigin", gx:-88.60, gy:-46.12 },
+  { id:"Laithlind", name:"Reino de Laithlind", short:"Laithlind", gx:80.53, gy:274.34 },
+  { id:"Mide", name:"Reino de Mide (Meath)", short:"Mide", gx:-55.70, gy:15.79 },
+  { id:"Mierce", name:"Reino de Mercia (Mierce)", short:"Mercia", gx:97.25, gy:-121.41 },
+  { id:"Mumain", name:"Reino de Mumain (Munster)", short:"Mumain", gx:-181.77, gy:-64.16 },
+  { id:"Northhymbre", name:"Reino de Northumbria (Northhymbre)", short:"Northumbria", gx:104.63, gy:-10.92 },
+  { id:"Northvegr", name:"Reino de Noruega (Northvegr)", short:"Noruega", gx:215.48, gy:86.04 },
+  { id:"Uladh", name:"Reino de Uladh (Úlster)", short:"Uladh", gx:-40.50, gy:38.50 },
+  { id:"West Seaxe", name:"Reino de Wessex (West Seaxe)", short:"Wessex", gx:13.94, gy:-265.66 },
+  { id:"Osraige", name:"Tribu de Osraige", short:"Osraige", gx:-130.47, gy:-34.25 },
+  { id:"Aileach", name:"Uí Néill de Aileach", short:"Aileach", gx:-84.04, gy:137.76 }
+].map(k => ({ ...k, x: toMapX(k.gx), y: toMapY(k.gy) }));
+
+const KINGDOM_MAP = Object.fromEntries(KINGDOMS.map(k => [k.id, k]));
+const kLabel = id => (KINGDOM_MAP[id] ? KINGDOM_MAP[id].short : id);
+const kFull = id => (KINGDOM_MAP[id] ? KINGDOM_MAP[id].name : id);
+
+// ==================== 2. DATOS CALIBRADOS EN ESPAÑOL (398 UBICACIONES) ====================
+// 29 CIUDADES
+const RAW_TOWNS = [
+  ["Cantwaraburh","Canterbury","West Seaxe",74.20,-249.10,1,"Vino, grano, lana","",""],
+  ["Cippanhamm","Chippenham","West Seaxe",-15.80,-181.91,0,"Lana, carne, cerveza","",""],
+  ["Eidynburh","Edimburgo","Northhymbre",48.00,92.10,1,"Lana, pescado, piedra","",""],
+  ["Ribe","Ribe (Jutlandia)","Danmark",228.00,-142.00,1,"Madera, alquitrán, pescado, pieles","Cervecería (~2,500 p)","Puerto comercial clave de Jutlandia para conectar con Noruega e Inglaterra."],
+  ["Tunsberg","Tønsberg","Northvegr",263.05,89.05,1,"Madera, alquitrán, esteatita, hierro, pieles","Herrería (~3,500 p)","Puerto nórdico excelente para vender lana inglesa y comprar hierro o madera."],
+  ["Dun Breatann","Dumbarton","Alt Clut",7.42464,107.568,1,"Lana, madera, pieles","",""],
+  ["Dubh Linn","Dublín","Laithlind",-78.00,-3.00,1,"Pieles, plata, lana","Cervecería o Curtiduría","Principal puerto vikingo en Irlanda."],
+  ["Cirren Ceaster","Cirencester","Mierce",-4.34,-168.61,0,"Lana, queso, grano","",""],
+  ["Caer Dyf","Cardiff","Glywyssing",-56.50,-161.50,1,"Lana, hierro, piedra","",""],
+  ["Jorvik","Eoferwic / York","Northhymbre",55.57,-43.05,1,"Lana, hierro, sal, cerveza","Telar de lana (~6,000 p)","También llamada Eoferwic. Gran centro comercial del norte de Inglaterra."],
+  ["Dorestad","Wijk bij Duurstede","Friese",197.906,-253.064,1,"Vino, sal, joyería (paga muy bien la lana)","","Gran emporio comercial de Frisia."],
+  ["Lundenwic","Londres","Mierce",40.00,-212.30,1,"Lana, tela, sal, vino","Telar de lana (~6,000 p)","Puerto mercantil del Támesis, excelente para vender bienes nórdicos."],
+  ["Ynys Mon","Isla de Anglesey","Gwynedd",-41.20,-43.90,1,"Grano, lana, cobre","",""],
+  ["Dunwic","Dunwich","East Engle",104.20,-200.00,1,"Lana, grano, cerveza","Telar de lana (~6,000 p)","Puerto clave para comprar lana en aldeas cercanas. Armero maestro Aedwine."],
+  ["Scuin","Scone","Alban",30.44,123.26,0,"Lana, pieles, ganado","",""],
+  ["Witan Ceaster","Winchester","West Seaxe",6.25,-225.71,0,"Lana, grano, hidromiel","",""],
+  ["Bosvenegh","Bodmin","Cornubia",-98.20,-187.32,1,"Estaño, lana, pescado","",""],
+  ["Ceall Cainnigh","Kilkenny","Osraige",-130.47,-34.25,0,"Ganado, lana, grano","",""],
+  ["Cell Rigmonaid","San Andrés (St Andrews)","Alban",64.50,95.90,1,"Pescado, lana, grano","",""],
+  ["Rath Celtair","Downpatrick","Uladh",-40.50,38.50,1,"Lana, pescado, ganado","",""],
+  ["Maistiu","Mullaghmast (Kildare)","Laigin",-100.14,-19.55,0,"Ganado, lana, cebada","",""],
+  ["Caer Meguaidd","Meifod","Gwynedd",-20.97,-92.59,0,"Lana, madera, pieles","",""],
+  ["Tomtun","Tamworth","Mierce",21.70,-100.88,0,"Grano, lana, hierro","",""],
+  ["Caiseal","Cashel","Mumain",-151.93,-6.29,0,"Ganado, lana, cuero","",""],
+  ["Aileach","Grianán de Aileach (Derry)","Aileach",-68.00,118.20,1,"Lana, ganado, pescado","",""],
+  ["Brycheiniog","Brecon","Brycheiniog",-47.36,-146.76,0,"Lana, hierro, carne","",""],
+  ["Bebbanburh","Bamburgh","Northhymbre",80.00,13.86,1,"Pescado, lana, madera","",""],
+  ["Cruaghan","Rathcroghan","Connachta",-135.17,77.67,0,"Ganado, lana, cuero","",""],
+  ["Temair","Tara","Mide",-100.85,8.64,0,"Grano, ganado, lana","",""]
+];
+
+// 90 CASTILLOS
+const RAW_CASTLES = [
+  ["Caer Ligualid","Carlisle","Northhymbre",27.95,20.65,0],
+  ["Mame Ceaster","Mánchester","Northhymbre",26.84,-40.93,0],
+  ["Donne Ceaster","Doncaster","Northhymbre",45.49,-67.09,0],
+  ["Middelsburh","Middlesbrough","Northhymbre",69.89,-16.30,1],
+  ["Denisesburna","Hexham","Northhymbre",55.22,13.01,0],
+  ["Ad Gefrin","Yeavering","Northhymbre",58.00,58.23,0],
+  ["Din Baer","Dunbar","Northhymbre",70.30,74.70,1],
+  ["Wicstun","Market Weighton","Northhymbre",77.29,-70.55,0],
+  ["Snotingaham","Nottingham","Mierce",27.27,-126.24,0],
+  ["Lincylene","Lincoln","Mierce",70.01,-122.18,0],
+  ["Ham Tune","Northampton","Mierce",35.48,-169.02,0],
+  ["Hreapandun","Repton","Mierce",30.54,-84.94,0],
+  ["Oxenaforda","Oxford","Mierce",21.25,-176.85,0],
+  ["Colne Ceaster","Colchester","Mierce",67.20,-211.49,1],
+  ["Gegnesburh","Gainsborough","Mierce",61.25,-97.24,0],
+  ["Stanford","Stamford","Mierce",53.68,-153.23,0],
+  ["Norwic","Norwich","East Engle",98.49,-169.11,0],
+  ["Haegelisdun","Hoxne / Hailesdon","East Engle",82.73,-182.57,0],
+  ["Rendlaesburh","Rendlesham","East Engle",82.07,-211.14,0],
+  ["Grantebrycge","Cambridge","East Engle",60.90,-178.34,0],
+  ["Hrofae Ceaster","Rochester","West Seaxe",43.9183,-228.496,1],
+  ["Dornwara Ceaster","Dorchester","West Seaxe",-45.09,-210.96,0],
+  ["Searoburh","Salisbury","West Seaxe",-32.21,-204.58,0],
+  ["Dorce Ceaster","Dorchester del Támesis","West Seaxe",17.15,-196.72,0],
+  ["Wiltun","Wilton","West Seaxe",-43.74,-193.80,0],
+  ["Ham Tun","Southampton","West Seaxe",-11.44,-223.97,1],
+  ["Badon","Bath","West Seaxe",-28.93,-175.92,0],
+  ["Escan Ceaster","Exeter","West Seaxe",-80.13,-204.77,1],
+  ["Towan Blystra","Newquay","Cornubia",-125.81,-196.74,1],
+  ["Din Tagell","Tintagel","Cornubia",-112.98,-184.80,1],
+  ["Cathures","Glasgow","Alt Clut",21.55,97.59,0],
+  ["Cuil nam","Kilmarnock / Ayrshire","Alt Clut",14.84,56.68,0],
+  ["Caer Caradawg","Lanarkshire","Alt Clut",35.48,82.90,0],
+  ["Gobhann","Govan","Alt Clut",7.21,74.61,0],
+  ["Dun Duim","Dundurn","Alban",39.89,135.05,0],
+  ["Dun Foither","Dunnottar","Alban",93.37,121.64,1],
+  ["Dun Taruo","Tarfside / Angus","Alban",93.64,178.18,0],
+  ["Dun Averte","Dunaverty","Alban",-6.62,109.24,1],
+  ["Dun Onlaigh","Dunollie (Oban)","Alban",4.00,152.70,1],
+  ["Art Muirchol","Ardnamurchan","Alban",12.30,182.00,1],
+  ["Din Bych","Denbigh","Gwynedd",-82.88,-119.87,0],
+  ["Dinas Bran","Llangollen","Gwynedd",-8.33,-84.45,0],
+  ["Din Arth","Dinarth (Colwyn)","Gwynedd",-6.33,-58.63,0],
+  ["Din Erth","Dinerth (Ceredigion)","Gwynedd",-39.87,-89.89,0],
+  ["Caer Seniont","Caernarfon","Gwynedd",-37.85,-60.74,1],
+  ["Caer Sws","Caersws","Gwynedd",-26.96,-112.05,0],
+  ["Meigen Cil Ceincoed","Gower / Neath","Glywyssing",-45.93,-164.45,0],
+  ["Caer Went","Caerwent","Glywyssing",-30.42,-151.47,0],
+  ["Skyfa","Skive","Danmark",247.11,-72.43,0],
+  ["Vebjorg","Viborg","Danmark",274.417,-50.4479,0],
+  ["Huhelstath","Jutlandia","Danmark",249.626,-183.222,0],
+  ["Heidabyr","Hedeby (Schleswig)","Danmark",262.713,-202.548,1],
+  ["Skiringssalr","Kaupang (Vestfold)","Northvegr",230.59,94.00,1],
+  ["Hordaland","Bergen","Northvegr",214.64,214.77,1],
+  ["Agdir","Agder (Kristiansand)","Northvegr",214.88,112.24,1],
+  ["Rogaland","Stavanger","Northvegr",203.67,163.50,1],
+  ["Caer Reghed","Whithorn / Galloway","Laithlind",-2.99,47.27,1],
+  ["Dun Baitte","Dunbeath (Caithness)","Laithlind",71.06,197.47,1],
+  ["Ynys Manaw","Isla de Man","Laithlind",-17.04,12.87,1],
+  ["Bjarnaroy","Lewis / Islas Hébridas","Laithlind",31.18,267.13,1],
+  ["Orkneyjar","Islas Orcadas","Laithlind",135.99,261.10,1],
+  ["Veisafjordr","Wexford","Laithlind",-114.75,-58.00,1],
+  ["Kennemer","Kennemerland (Haarlem)","Friese",188.00,-235.40,1],
+  ["Vles Inge","Flesinga (Vlissingen)","Friese",165.69,-260.98,1],
+  ["Dun Sebuirge","Dunseverick","Uladh",-43.37,101.90,1],
+  ["Magh Rath","Moira","Uladh",-48.01,69.13,0],
+  ["Magh Cobha","Newry","Uladh",-57.36,42.97,0],
+  ["Druim Mor","Dromore","Uladh",-46.30,49.12,0],
+  ["Rath Clochair","Clogher","Aileach",-100.75,86.86,0],
+  ["Fir Fearnmhaigh","Farney (Monaghan)","Aileach",-84.49,47.04,0],
+  ["Ard Macha","Armagh","Aileach",-68.12,53.47,0],
+  ["Mag Dumai","Moy / Tyrone","Aileach",-68.23,71.09,0],
+  ["Ath Mor","Athlone / Westmeath","Mide",-130.11,27.00,0],
+  ["Ard Eachadha","Ardagh (Longford)","Mide",-78.53,25.29,0],
+  ["Ard Breacain","Ardbraccan (Meath)","Mide",-80.87,9.27,0],
+  ["Lagore Crannoc","Lagore Crannog","Mide",-115.50,12.00,0],
+  ["Cathair Chomain","Cahercommaun (Clare)","Connachta",-161.99,34.12,0],
+  ["Luighne Connacht","Leyny (Sligo)","Connachta",-137.68,100.31,0],
+  ["Fiachrach Aidne","Kilmacduagh (Galway)","Connachta",-153.84,49.80,0],
+  ["Ath Berchna","Ballyhaunis / Mayo","Connachta",-132.18,58.24,0],
+  ["Grian Airbh","Limerick / Clare","Mumain",-150.67,16.65,0],
+  ["Les Mor","Lismore (Waterford)","Mumain",-142.61,-45.15,0],
+  ["Ciarraighe Luachra","Kerry","Mumain",-184.95,7.24,1],
+  ["Muscraighe","Muskerry (Cork)","Mumain",-165.92,-50.20,0],
+  ["Dun Na Mbarc","Bantry / Cork Oeste","Mumain",-202.18,-35.21,1],
+  ["Cell Dara","Kildare","Laigin",-106.75,-4.85,0],
+  ["Liamhain","Colina de Lyons","Laigin",-94.14,-9.71,0],
+  ["Dun Bolg","Wicklow","Laigin",-112.79,-24.53,0],
+  ["Ros Mhic Treoin","New Ross","Laigin",-113.39,-46.33,0],
+  ["Mairg Laigen","Slieve Margy (Laois)","Laigin",-127.80,-22.93,0]
+];
+
+// 150 ALDEAS
+const RAW_VILLAGES = [
+  ["Ligualid Ham","Caer Ligualid","Northhymbre",17.4549,4.53717,"Tref Ligualid"],
+  ["Mame Ham","Mame Ceaster","Northhymbre",17.0586,-31.6989,""],
+  ["Donne Ham","Donne Ceaster","Northhymbre",53.6156,-76.3319,""],
+  ["Middels Ham","Middelsburh","Northhymbre",83.6725,-32.2016,""],
+  ["Denises Ham","Denisesburna","Northhymbre",45.1003,44.5727,""],
+  ["Ad Gefrin Ham","Ad Gefrin","Northhymbre",79.6139,57.5340,"Gefrin Ham"],
+  ["Baer Ham","Din Baer","Northhymbre",42.2875,72.2028,"Din Baer Ham"],
+  ["Wics Ham","Wicstun","Northhymbre",92.8228,-63.6574,"Wicstun Ham"],
+  ["Snotingaham South","Snotingaham","Mierce",23.2812,-143.003,"Snotingaham Sur"],
+  ["Lincylene Ham","Lincylene","Mierce",80.0943,-102.567,"Lincyl Ham"],
+  ["Ham","Ham Tune","Mierce",36.8432,-154.837,"Ham Tune By"],
+  ["Hreapan Ham","Hreapandun","Mierce",31.3599,-71.1302,""],
+  ["Oxena Ham","Oxenaforda","Mierce",16.9501,-164.510,""],
+  ["Colne Ham","Colne Ceaster","Mierce",67.5992,-224.081,""],
+  ["Gegnes Ham","Gegnesburh","Mierce",54.8675,-115.068,""],
+  ["Stan Ham","Stanford","Mierce",72.8937,-147.405,"Stanford Ham"],
+  ["Nor Ham","Norwic","East Engle",91.0790,-146.423,""],
+  ["Haegelis Ham","Haegelisdun","East Engle",77.1782,-163.037,""],
+  ["Rendlaesham","Rendlaesburh","East Engle",77.4068,-194.170,""],
+  ["Grante Ham","Grantebrycge","East Engle",64.7053,-194.295,""],
+  ["Hrofae Ham","Hrofae Ceaster","West Seaxe",29.7495,-243.104,""],
+  ["Dornwara Ham","Dornwara Ceaster","West Seaxe",-41.2668,-224.739,""],
+  ["Searo Ham","Searoburh","West Seaxe",-24.3151,-223.316,""],
+  ["Dorce Ham","Dorce Ceaster","West Seaxe",-0.773833,-192.456,""],
+  ["Wil Ham","Wiltun","West Seaxe",-66.3398,-204.004,"Wiltun Ham"],
+  ["Ham Ham","Ham Tun","West Seaxe",-6.29549,-210.624,"Ham Tun By"],
+  ["Badon Ham","Badon","West Seaxe",-38.1762,-184.280,""],
+  ["Escan Ham","Escan Ceaster","West Seaxe",-86.2759,-217.291,""],
+  ["Tref Towan","Towan Blystra","Cornubia",-132.893,-207.111,""],
+  ["Tref Tagell","Din Tagell","Cornubia",-109.755,-199.918,""],
+  ["Tref Cathures","Cathures","Alt Clut",33.2272,108.101,""],
+  ["Tref Cuil","Cuil nam","Alt Clut",7.72747,46.0087,""],
+  ["Tref Caradawg","Caer Caradawg","Alt Clut",31.4654,73.7026,""],
+  ["Tref Gob","Gobhann","Alt Clut",25.7031,65.2674,""],
+  ["Bal Duim","Dun Duim","Alban",64.2713,145.446,""],
+  ["Bal Foither","Dun Foither","Alban",112.381,143.615,""],
+  ["Bal Tauro","Dun Taruo","Alban",120.284,165.089,""],
+  ["Bal Averte","Dun Averte","Alban",-19.6853,95.6177,""],
+  ["Bal Onlaigh","Dun Onlaigh","Alban",26.8592,159.297,""],
+  ["Bal Muirchol","Art Muirchol","Alban",18.8110,210.537,""],
+  ["Tref Bych","Din Bych","Gwynedd",-65.7373,-105.313,""],
+  ["Tref Bran","Dinas Bran","Gwynedd",6.31047,-78.2526,""],
+  ["Tref Arth","Din Arth","Gwynedd",16.3987,-59.4645,""],
+  ["Tref Erth","Din Erth","Gwynedd",-43.3383,-102.872,""],
+  ["Tref Seniont","Caer Seniont","Gwynedd",-25.5082,-66.9855,""],
+  ["Tref Sws","Caer Sws","Gwynedd",-20.7288,-126.022,""],
+  ["Tref Ceincoed","Meigen Cil Ceincoed","Glywyssing",-30.0746,-164.400,""],
+  ["Tref Went","Caer Went","Glywyssing",-17.1736,-142.211,""],
+  ["Skyfa By","Skyfa","Danmark",254.962,-91.7596,""],
+  ["Vebjorg By","Vebjorg","Danmark",248.356,-43.2114,""],
+  ["Huhelstath By","Huhelstath","Danmark",236.000,-168.300,""],
+  ["Heida By","Heidabyr","Danmark",241.483,-200.110,""],
+  ["Skiringssalr By","Skiringssalr","Northvegr",218.590,101.741,"Skiring By"],
+  ["Horda By","Hordaland","Northvegr",209.706,194.353,""],
+  ["Agdir By","Agdir","Northvegr",218.645,137.113,""],
+  ["Rogaland By","Rogaland","Northvegr",224.058,169.238,"Roga By"],
+  ["Tref Reghed","Caer Reghed","Laithlind",-11.3177,64.5843,""],
+  ["Bal Baitte","Dun Baitte","Laithlind",78.1000,217.700,""],
+  ["Tref Manaw","Ynys Manaw","Laithlind",-15.2100,16.8700,""],
+  ["Bjarnaroy By","Bjarnaroy","Laithlind",-2.87609,246.643,"Bjarnar By"],
+  ["Orkneyjar By","Orkneyjar","Laithlind",121.290,246.798,"Orkney By"],
+  ["Veisa By","Veisafjordr","Laithlind",-108.921,-51.2190,""],
+  ["Kennemer Terp","Kennemer","Friese",179.754,-249.133,""],
+  ["Vles Inge Terp","Vles Inge","Friese",163.560,-270.925,""],
+  ["Bal Sebuirge","Dun Sebuirge","Uladh",-55.7124,91.8532,""],
+  ["Bal Magh","Magh Rath","Uladh",-43.9427,80.1401,"Bal Magh Rath"],
+  ["Bal Magh Cobha","Magh Cobha","Uladh",-68.6736,41.9130,"Bal Cobha"],
+  ["Bal Mor North","Druim Mor","Uladh",-44.1310,60.3935,"Bal Mor Norte"],
+  ["Bal Clochair","Rath Clochair","Aileach",-76.4270,90.8875,""],
+  ["Bal Fearnmhaigh","Fir Fearnmhaigh","Aileach",-103.718,58.7520,""],
+  ["Bal Macha","Ard Macha","Aileach",-62.4633,64.9163,"Bal Ard Macha"],
+  ["Bal Dumai","Mag Dumai","Aileach",-90.8242,69.3885,""],
+  ["Bal Mor South","Ath Mor","Mide",-118.115,45.0392,"Bal Mor Sur"],
+  ["Bal Eachadha","Ard Eachadha","Mide",-93.0759,39.1312,""],
+  ["Bal Breacain","Ard Breacain","Mide",-94.4952,11.7913,""],
+  ["Bal Crannoc","Lagore Crannoc","Mide",-107.790,34.7604,""],
+  ["Bal Chomain","Cathair Chomain","Connachta",-187.738,23.4392,""],
+  ["Bal Luighne","Luighne Connacht","Connachta",-153.893,111.609,""],
+  ["Bal Fiachrach Aidne","Fiachrach Aidne","Connachta",-168.240,70.1624,""],
+  ["Bal Berchna","Ath Berchna","Connachta",-144.820,37.0321,""],
+  ["Bal Grian Airbh","Grian Airbh","Mumain",-167.516,14.4463,"Bal Grian"],
+  ["Bal Les Mor","Les Mor","Mumain",-148.521,-29.3121,""],
+  ["Bal Ciarraighe Luachra","Ciarraighe Luachra","Mumain",-195.530,-2.01987,"Bal Ciarraighe"],
+  ["Bal Muscraighe","Muscraighe","Mumain",-181.322,-39.5914,""],
+  ["Bal Na Mbarc","Dun Na Mbarc","Mumain",-179.254,-21.5658,"Bal Mbarc"],
+  ["Bal Dara","Cell Dara","Laigin",-110.845,-12.5992,""],
+  ["Bal Liamhain","Liamhain","Laigin",-82.2597,-10.4442,""],
+  ["Bal Bolg","Dun Bolg","Laigin",-114.956,-34.8319,""],
+  ["Bal Ros Mhic Treoin","Ros Mhic Treoin","Laigin",-98.4953,-40.1975,""],
+  ["Bal Mairg Laigen","Mairg Laigen","Laigin",-123.369,-8.99650,""],
+  ["Bal Tara","Temair","Mide",-101.750,1.16000,"Tara"],
+  ["Cantwara Ham North","Cantwaraburh","West Seaxe",59.7325,-243.232,"Cantwara Norte"],
+  ["Cantwara Ham South","Cantwaraburh","West Seaxe",56.5539,-260.188,"Cantwara Sur"],
+  ["Cippan Ham East","Cippanhamm","West Seaxe",6.38585,-184.414,"Cippan Este"],
+  ["Cippan Ham West","Cippanhamm","West Seaxe",-22.3221,-188.889,"Cippan Oeste"],
+  ["Eidyn Ham East","Eidynburh","Northhymbre",63.0707,81.0652,"Edimburgo Este"],
+  ["Eidyn Ham West","Eidynburh","Northhymbre",33.3328,97.3125,"Edimburgo Oeste"],
+  ["Ribe By North","Ribe","Danmark",230.231,-110.984,"Ribe Norte"],
+  ["Ribe By South","Ribe","Danmark",245.502,-144.887,"Ribe Sur"],
+  ["Tuns By East","Tunsberg","Northvegr",270.837,100.816,"Tunsberg Este"],
+  ["Tuns By West","Tunsberg","Northvegr",247.475,94.4952,"Tunsberg Oeste"],
+  ["Tref Breatann East","Dun Breatann","Alt Clut",17.1521,89.1490,"Breatann Este"],
+  ["Tref Breatann West","Dun Breatann","Alt Clut",5.90000,116.400,"Breatann Oeste"],
+  ["Dubh Linn By North","Dubh Linn","Laithlind",-78.3535,5.45916,"Dublín Norte"],
+  ["Dubh Linn By South","Dubh Linn","Laithlind",-90.9358,1.01300,"Dublín Sur"],
+  ["Tref Dyf East","Caer Dyf","Glywyssing",-40.5080,-155.603,"Dyf Este"],
+  ["Tref Dyf West","Caer Dyf","Glywyssing",-57.1084,-153.140,"Dyf Oeste"],
+  ["Eofer Ham East","Jorvik","Northhymbre",76.8370,-46.7006,"Jorvik Este"],
+  ["Eofer Ham West","Jorvik","Northhymbre",60.2449,-56.6963,"Jorvik Oeste"],
+  ["Dore Hem East","Dorestad","Friese",211.594,-238.485,"Dorestad Este"],
+  ["Dore Hem West","Dorestad","Friese",187.010,-260.428,"Dorestad Oeste"],
+  ["Lunden Ham North","Lundenwic","Mierce",48.4470,-198.463,"Londres Norte"],
+  ["Lunden Ham South","Lundenwic","Mierce",34.1324,-202.713,"Londres Sur"],
+  ["Tref Mon East","Ynys Mon","Gwynedd",-22.4416,-53.7553,"Mon Este"],
+  ["Tref Mon West","Ynys Mon","Gwynedd",-36.0160,-36.0531,"Mon Oeste"],
+  ["Dun Ham North","Dunwic","East Engle",111.058,-176.877,"Dunwic Norte"],
+  ["Dun Ham South","Dunwic","East Engle",91.7081,-195.384,"Dunwic Sur"],
+  ["Bal Scuin East","Scuin","Alban",54.0271,127.373,"Scuin Este"],
+  ["Bal Scuin West","Scuin","Alban",8.02343,134.798,"Scuin Oeste"],
+  ["Witan Ham North","Witan Ceaster","West Seaxe",27.8343,-216.849,"Winchester Norte"],
+  ["Witan Ham South","Witan Ceaster","West Seaxe",8.99877,-236.999,"Winchester Sur"],
+  ["Tref Bosvenegh East","Bosvenegh","Cornubia",-81.2504,-183.498,"Bosvenegh Este"],
+  ["Tref Bosvenegh West","Bosvenegh","Cornubia",-93.2533,-175.675,"Bosvenegh Oeste"],
+  ["Bal Cainnighn North","Ceall Cainnigh","Osraige",-136.390,-30.0000,"Cainnigh Norte"],
+  ["Bal Cainnighn South","Ceall Cainnigh","Osraige",-124.066,-42.9952,"Cainnigh Sur"],
+  ["Bal Rigmonaid North","Cell Rigmonaid","Alban",70.9100,122.950,"Rigmonaid Norte"],
+  ["Bal Rigmonaid South","Cell Rigmonaid","Alban",57.7700,103.530,"Rigmonaid Sur"],
+  ["Bal Celtair East","Rath Celtair","Uladh",-35.7500,46.6500,"Celtair Este"],
+  ["Bal Celtair West","Rath Celtair","Uladh",-56.7663,54.0824,"Celtair Oeste"],
+  ["Bal Maistiu East","Maistiu","Laigin",-84.3619,-19.7548,"Maistiu Este"],
+  ["Bal Maistiu West","Maistiu","Laigin",-120.397,-18.4923,"Maistiu Oeste"],
+  ["Tref Meguaidd East","Caer Meguaidd","Gwynedd",-2.77583,-98.9646,"Meguaidd Este"],
+  ["Tref Meguaidd West","Caer Meguaidd","Gwynedd",-24.3878,-79.0087,"Meguaidd Oeste"],
+  ["Tom Ham East","Tomtun","Mierce",34.2900,-100.440,"Tomtun Este"],
+  ["Tom Ham South","Tomtun","Mierce",9.08753,-117.445,"Tomtun Sur"],
+  ["Bal Caiseal East","Caiseal","Mumain",-138.380,4.43000,"Caiseal Este"],
+  ["Bal Caiseal West","Caiseal","Mumain",-166.000,0.00000,"Caiseal Oeste"],
+  ["Bal Aileach East","Aileach","Aileach",-63.9731,106.144,"Aileach Este"],
+  ["Bal Aileach West","Aileach","Aileach",-105.483,110.806,"Aileach Oeste"],
+  ["Tref Brycheiniog East","Brycheiniog","Brycheiniog",-38.9439,-133.000,"Brycheiniog Este"],
+  ["Tref Brycheiniog West","Brycheiniog","Brycheiniog",-54.1004,-130.287,"Brycheiniog Oeste"],
+  ["Bebban Ham North","Bebbanburh","Northhymbre",78.0011,32.8190,"Bebbanburh Norte"],
+  ["Bebban Ham South","Bebbanburh","Northhymbre",72.4225,4.50300,"Bebbanburh Sur"],
+  ["Bal Cruaghan East","Cruaghan","Connachta",-121.220,88.5200,"Cruaghan Este"],
+  ["Bal Cruaghan West","Cruaghan","Connachta",-154.406,80.0824,"Cruaghan Oeste"],
+  ["Bal Temair North","Temair","Mide",-94.5681,24.5023,"Temair Norte"],
+  ["Bal Temair South","Temair","Mide",-112.800,4.00000,"Temair Sur"],
+  ["Cirren Ham East","Cirren Ceaster","Mierce",7.67765,-175.956,"Cirren Este"],
+  ["Cirren Ham West","Cirren Ceaster","Mierce",-20.6710,-165.569,"Cirren Oeste"],
+  ["Doccinga","Dorestad","Friese",198.091,-218.998,"Dokkum (Frisia)"]
+];
+
+// 29 MONASTERIOS
+const RAW_MONASTERIES = [
+  ["Ad Candidam Casam","Laithlind",10.03,36.57,"Monasterio de Whithorn (Galloway). Curación, comida o saqueo."],
+  ["Willibrord","Friese",207.177,-224.979,"Monasterio en Frisia, cerca de Doccinga y Dorestad."],
+  ["Dommoc","East Engle",106.09,-190.52,"Monasterio costero de Anglia Oriental, junto a Dunwic."],
+  ["Lindisfarne","Northhymbre",77.6948,8.28892,"Célebre monasterio insular de Northumbria junto a Bebbanburh."],
+  ["Aporcrosan","Alban",32.76,216.79,"Monasterio de Applecross en el norte de Alban."],
+  ["Petrus","Alban",81.03,142.33,"Monasterio en las tierras orientales de Alban."],
+  ["Apurnethige","Alban",44.79,116.40,"Monasterio de Abernethy, cerca de Scuin."],
+  ["Llanteulyddog","Gwynedd",-63.55,-136.54,"Monasterio galés en el suroeste."],
+  ["Ynys Enlli","Gwynedd",-48.42,-61.26,"Monasterio de la isla Bardsey en Gwynedd."],
+  ["Eveshomme","Mierce",-0.19,-121.29,"Abadía de Evesham en Mercia."],
+  ["Inderawuda","Northhymbre",84.51,-85.15,"Monasterio de Beverley en el sureste de Northumbria."],
+  ["Hagustaldes","Northhymbre",75.61,44.63,"Monasterio de Hexham en Northumbria."],
+  ["Briudun","Mierce",18.64,-113.71,"Monasterio de Breedon en Mercia."],
+  ["Gudlac","Mierce",83.78,-115.91,"Abadía de Crowland (San Guthlac) en Mercia."],
+  ["Wochingas","West Seaxe",13.03,-212.38,"Monasterio de Woking en Wessex."],
+  ["Clofesho","Mierce",20.83,-154.77,"Sede monástica en el sur de Mercia."],
+  ["Waerburh","West Seaxe",46.52,-235.99,"Monasterio de Hoo / Werburgh en Kent."],
+  ["Derhurst","Mierce",-19.85,-150.94,"Priorato de Deerhurst sobre el río Severn."],
+  ["Ythan","Mierce",53.64,-215.72,"Monasterio de Bradwell-on-Sea cerca de Lundenwic."],
+  ["Petrockstow","Cornubia",-90.79,-199.71,"Monasterio de Padstow en Cornubia."],
+  ["Medeshamstede","Mierce",64.29,-135.79,"Abadía de Peterborough en Mercia."],
+  ["Cocheham","West Seaxe",26.77,-194.27,"Monasterio de Cookham junto al Támesis."],
+  ["Patricius","Connachta",-121.48,80.36,"Monasterio en el norte de Connachta."],
+  ["Daire Calgaich","Aileach",-64.71,91.83,"Monasterio de Derry en Aileach."],
+  ["Finian","Mide",-88.64,32.77,"Monasterio de Clonard (San Finian) en Mide."],
+  ["Raithean","Mide",-131.11,10.31,"Monasterio de Rahan en el centro de Irlanda."],
+  ["Carthach","Mumain",-126.12,-51.72,"Monasterio del sur de Irlanda."],
+  ["Scelic Mhichi","Mumain",-214.34,15.09,"Monasterio insular de Skellig Michael en el extremo oeste."],
+  ["Gleann Da Loch","Laigin",-88.58,-24.03,"Monasterio de Glendalough en Laigin."]
+];
+
+// 23 LUGARES ESPECIALES Y TEMPLOS PAGANOS
+const RAW_SPECIALS = [
+  ["Templo de Odín","Odin's Hof","hof","Northvegr",201.22,139.82,"Templo pagano nórdico en Noruega. Permite hacer ofrendas, ganar favor divino y reclutar berserkers."],
+  ["Templo de Thor","Thor's Hof","hof","Danmark",270.00,-77.40,"Templo pagano nórdico en Dinamarca. Permite hacer ofrendas, ganar bonos y reclutar berserkers."],
+  ["Cueva de Odín","Odin's Cave","special","Northvegr",216.22,220.94,"Ubicación especial en Noruega (al norte de Hordaland). Recompensa: Espada del Rey Bandido."],
+  ["Puente del Troll","The Troll's Bridge","special","Danmark",256.75,-115.72,"Duelo 1 contra 1 en Dinamarca. Recompensa: Hacha del Troll (conviene llevar jabalinas)."],
+  ["Bosque del Jabalí","Boar Grove","special","East Engle",102.87,-183.02,"Duelo 1 contra 1 muy exigente contra el Viejo Héroe. Recompensa: casco nórdico y cota sajona."],
+  ["Muro de Adriano","Hadrian's Wall","special","Northhymbre",54.16,33.88,"Entrega 8 sacos de trigo al viejo romano para reclutar al compañero Caio (gran explorador)."],
+  ["Fuerte Romano","Roman Fort","special","West Seaxe",-70.46,-193.20,"Escondite de esclavistas (~15 enemigos). Recompensa: 2,000 peniques, espada Nad y loriga romana."],
+  ["Piedras Antiguas","Ancient Stones","special","Gwynedd",-31.29,-70.48,"Un druida ofrece entrenamiento de armas a cambio de 4,000 peniques."],
+  ["Hilera de Piedras","Stone Row","special","Alban",-18.36,130.18,"Encuentro especial megalítico en Escocia."],
+  ["Círculo Místico","Mystic Circle","special","Mumain",-197.62,-9.95,"Sitio místico especial en el suroeste de Irlanda."],
+  ["Ruinas Extrañas","Strange Ruins","special","Mierce",47.50,-109.49,"Ruinas antiguas con un encuentro especial en Mercia."],
+  ["Monumento de Piedras","Monument of Stones / Stonehenge","special","Mierce",8.26,-141.93,"Monumento megalítico vinculado a un evento especial."],
+  ["Tierras de Cultivo (Especial)","Farmland","special","Northhymbre",35.71,60.76,"Ubicación especial de granja en el norte."],
+  ["Cabaña del Viejo Pagano","Old Pagan's Hut","special","Connachta",-147.45,107.77,"Sitio de misión especial en Connachta (cadena de Morrigan)."],
+  ["Guarida de Morrigan","Morrigan's Lair","special","Connachta",-163.12,105.21,"Guarida especial en el oeste de Connachta."],
+  ["Granja de Mael Bresail","Mael Bresail's Farm","special","Mide",-109.81,23.78,"Sitio especial de misión en Irlanda."],
+  ["Fuerte de Mael Bresail","Mael Bresail's Fort","special","Cornubia",-72.28,-176.54,"Fuerte especial en el suroeste de Inglaterra."],
+  ["Granja de Ulf","Ulf's Farmstead","special","Danmark",252.88,-76.22,"Granja del Modo Historia en Dinamarca."],
+  ["La Asamblea (Thing)","The Assembly","special","Danmark",231.33,-135.22,"Lugar de la gran asamblea danesa cerca de Ribe."],
+  ["Readingum (Campamento Danés)","Readingum","special","West Seaxe",24.76,-211.39,"Campamento histórico del Gran Ejército Pagano."],
+  ["Aescesdun (Batalla de Ashdown)","Aescesdun","special","West Seaxe",5.86,-206.64,"Escenario histórico de la batalla de Ashdown."],
+  ["Campamento de Bjorn","Bjorn's Camp","special","Mierce",38.20,-121.05,"Campamento de misión en Mercia."],
+  ["Playa de Frisia","Friese Beach","special","Friese",205.894,-214.485,"Playa costera de misión al norte de Doccinga."]
+];
+
+// 16 RECURSOS Y FERRIS
+const RAW_RESOURCES = [
+  ["Cantera (Irlanda)","Quarry","Osraige",-135.46,-12.31,"Cantera de piedra. Permite comprar piedra barata o trabajar."],
+  ["Cantera (Escocia Sur)","Quarry","Alban",40.04,106.47,"Cantera de piedra en el sur de Alban."],
+  ["Cantera (Escocia Norte)","Quarry","Alban",80.84,236.86,"Cantera de piedra en el extremo norte de Escocia."],
+  ["Cantera (Gales)","Quarry","Gwynedd",-42.72,-115.49,"Cantera de piedra en Gales."],
+  ["Mina de Sal (Frisia)","Salt Mine","Friese",224.28,-266.37,"Mina de sal al este de Dorestad."],
+  ["Mina de Sal (Wessex)","Salt Mine","West Seaxe",37.12,-259.59,"Mina de sal en la costa sur inglesa."],
+  ["Mina de Sal (Mercia)","Salt Mine","Mierce",34.44,-109.36,"Mina de sal en el centro de Inglaterra."],
+  ["Mina de Sal (Northumbria)","Salt Mine","Northhymbre",39.63,-21.49,"Mina de sal en Northumbria."],
+  ["Aserradero (Dinamarca)","Lumber Camp","Danmark",247.97,-103.64,"Aserradero para conseguir madera barata en Jutlandia."],
+  ["Aserradero (Noruega)","Lumber Camp","Northvegr",210.19,130.73,"Aserradero en Noruega."],
+  ["Aserradero (Escocia)","Lumber Camp","Alban",52.90,172.63,"Aserradero en Escocia."],
+  ["Aserradero (Irlanda)","Lumber Camp","Aileach",-106.82,47.95,"Aserradero en el norte de Irlanda."],
+  ["Estación de Ferry (Frisia)","Ferry Station","Friese",192.821,-230.485,"Cruce en ferry entre Kennemer y el norte de Frisia."],
+  ["Estación de Ferry (Ynys Mon)","Ferry Station","Gwynedd",-34.1533,-50.1474,"Cruce en ferry entre la isla de Anglesey (Ynys Mon) y Gales."],
+  ["Estación de Ferry (Bahía de Wash)","Ferry Station","East Engle",87.1332,-141.915,"Cruce en ferry en la bahía del Wash (Anglia Oriental / Mercia)."],
+  ["Estación de Ferry (Estuario del Severn)","Ferry Station","Glywyssing",-59.5044,-169.832,"Cruce en ferry en el estuario del Severn (Caer Dyf / Cornubia)."]
+];
+
+// 6 CAMPOS DE ENTRENAMIENTO (de parties.txt)
+const RAW_TRAINING = [
+  ["Campo de Entrenamiento (Connachta)","Training Ground","Connachta",-168.97,68.35,"Campo de entrenamiento para practicar combate y dar experiencia a tropas nuevas."],
+  ["Campo de Entrenamiento (Mide Este)","Training Field","Mide",-95.16,31.58,"Campo de entrenamiento en Irlanda central."],
+  ["Aldea de Entrenamiento (Gales)","Training Village","Gwynedd",-68.09,-135.65,"Zona de práctica y adiestramiento en el suroeste de Gales."],
+  ["Campo de Entrenamiento (Mide Oeste)","Training Field","Mide",-131.76,28.41,"Campo de entrenamiento cerca de Ath Mor."],
+  ["Lago de Entrenamiento (Wessex)","Training Lake","West Seaxe",32.83,-235.41,"Zona de entrenamiento en el sur de Inglaterra."],
+  ["Campamento de Entrenamiento (Escocia)","Training Camp","Alban",42.75,151.74,"Campamento de adiestramiento militar en Alban."]
+];
+
+// 9 GRANJAS / FARMSTEADS (de parties.txt)
+const RAW_FARMS = [
+  ["Granja (Frisia Sur)","Farmstead","Friese",201.61,-272.42,"Granja rural al sur de Dorestad. Permite comprar víveres, trabajar o descansar."],
+  ["Granja (Dinamarca Sur)","Farmstead","Danmark",259.86,-224.29,"Granja en el sur de Jutlandia, cerca de Heidabyr."],
+  ["Granja (Noruega Sur)","Farmstead","Northvegr",238.48,88.58,"Granja nórdica entre Skiringssalr y Tunsberg."],
+  ["Granja (Escocia Central)","Farmstead","Alban",7.93,125.97,"Granja rural al oeste de Scuin."],
+  ["Granja (Northumbria)","Farmstead","Northhymbre",60.39,-5.10,"Granja en Northumbria, entre Middelsburh y Denisesburna."],
+  ["Granja (Gales Oeste)","Farmstead","Gwynedd",-71.27,-118.85,"Granja rural cerca de Din Bych en Gales."],
+  ["Granja (Suroeste / Wessex)","Farmstead","West Seaxe",-77.84,-165.71,"Granja costera en el suroeste de Inglaterra."],
+  ["Granja (Mumain)","Farmstead","Mumain",-156.01,-24.20,"Granja irlandesa al sur de Caiseal."],
+  ["Granja (Aileach)","Farmstead","Aileach",-85.47,95.80,"Granja en el norte de Irlanda, al sur de Aileach."]
+];
+
+// 18 PUENTES Y 6 EMBARCADEROS / JETTIES (de parties.txt): [nombre, orig, subtipo, reinoId, gx, gy, desc]
+const RAW_INFRA = [
+  ["Puente de Dorestad Este","Bridge 1","bridge","Friese",201.882,-255.541,"Puente clave sobre el río al este de Dorestad."],
+  ["Puente de Mercia Central","Bridge 2","bridge","Mierce",42.46,-139.82,"Cruce fluvial en el corazón de Mercia."],
+  ["Puente de Dorestad Oeste","Bridge 3","bridge","Friese",184.306,-254.812,"Puente sobre el río al oeste de Dorestad."],
+  ["Puente del Támesis (Wessex)","Bridge 4","bridge","West Seaxe",8.02,-195.33,"Cruce de río entre Cippanhamm y Dorce Ceaster."],
+  ["Puente de Alt Clut","Bridge 5","bridge","Alt Clut",26.19,105.33,"Cruce fluvial entre Dun Breatann y Scuin."],
+  ["Puente de Mide Norte","Bridge 6","bridge","Mide",-101.99,31.98,"Puente en las tierras del norte de Mide."],
+  ["Puente de Uladh Norte","Bridge 7","bridge","Uladh",-57.97,74.19,"Paso fluvial en el norte de Irlanda."],
+  ["Puente de Aileach","Bridge 8","bridge","Aileach",-62.47,96.70,"Puente cerca de Aileach y Daire Calgaich."],
+  ["Puente de Uladh Sur","Bridge 9","bridge","Uladh",-49.2492,42.7896,"Cruce fluvial entre Rath Celtair y Magh Cobha."],
+  ["Puente de Northumbria Norte","Bridge 10","bridge","Northhymbre",68.62,40.45,"Paso de río al norte de Bebbanburh."],
+  ["Puente de Jorvik Sur","Bridge 11","bridge","Northhymbre",57.55,-69.62,"Puente al sur de Jorvik, cerca de Donne Ceaster."],
+  ["Puente de Ham Tune","Bridge 12","bridge","Mierce",36.74,-163.93,"Cruce fluvial junto a Ham Tune."],
+  ["Puente del Severn (Glywyssing)","Bridge 13","bridge","Glywyssing",-24.54,-147.49,"Paso clave entre Gales y Mercia."],
+  ["Puente de Lincylene","Bridge 14","bridge","Mierce",62.00,-120.70,"Puente en el este de Mercia cerca de Lincylene."],
+  ["Puente de Kennemer","Bridge 15","bridge","Friese",187.344,-246.970,"Puente entre Kennemer y Dorestad."],
+  ["Puente de Laigin","Bridge 16","bridge","Laigin",-116.76,-25.08,"Cruce fluvial en Laigin."],
+  ["Puente del Río Shannon","Bridge 17","bridge","Connachta",-151.08,26.08,"Paso estratégico entre Connachta y Mumain."],
+  ["Puente de Aileach Oeste","Bridge 18","bridge","Aileach",-96.50,71.00,"Puente en el oeste de Aileach."],
+  ["Embarcadero (Isla de Man)","Jetty 1","jetty","Laithlind",-14.7232,7.25985,"Punto de desembarco rápido en la Isla de Man (Ynys Manaw)."],
+  ["Embarcadero (Islas Hébridas)","Jetty 2","jetty","Laithlind",33.9512,258.293,"Muelle costero en Bjarnaroy (Hébridas)."],
+  ["Embarcadero (Islas Orcadas)","Jetty 3","jetty","Laithlind",140.528,256.663,"Muelle costero en Orkneyjar (Orcadas)."],
+  ["Embarcadero (Alban Noreste)","Jetty 4","jetty","Alban",126.369,152.207,"Embarcadero rápido en la costa noreste de Escocia."],
+  ["Embarcadero (Hordaland)","Jetty 5","jetty","Northvegr",204.316,207.516,"Muelle costero junto a Hordaland (Noruega)."],
+  ["Embarcadero (Rogaland)","Jetty 6","jetty","Northvegr",200.314,171.968,"Muelle costero junto a Rogaland (Noruega)."]
+];
+
+// 22 ZONAS DE PELIGRO: 16 BANDIDOS TERRESTRES + 6 FLOTAS PIRATAS MARÍTIMAS (de parties.txt)
+// [nombre, orig, esMar, reinoId, gx, gy, desc]
+const RAW_DANGER = [
+  ["Bandidos de la Costa de Gales","Wales Coast Bandits",0,"Gwynedd",-49.0,-102.0,"Zona frecuente de saqueadores y bandidos costeros en Gales."],
+  ["Bandidos de Fortriu (Escocia)","Fortiu Coast Bandits",0,"Alban",107.0,167.0,"Zona de patrullas hostiles en la costa oriental de Alban."],
+  ["Bandidos de South Seaxe (Sussex)","Sussex Bandits",0,"West Seaxe",32.0,-235.0,"Bandas terrestres activas en la costa sur de Wessex."],
+  ["Bandidos del Río Clyde","Clyde Coast Bandits",0,"Alt Clut",29.0,71.0,"Asaltantes frecuentes en la cuenca de Alt Clut."],
+  ["Bandidos de la Costa de Limerick","Limerick Coast Bandits",0,"Mumain",-155.0,24.0,"Saqueadores activos entre Mumain y Connachta."],
+  ["Bandidos de las Montañas de Noruega","Norway Mountains Bandits",0,"Northvegr",241.0,132.0,"Bandas nórdicas duras y bien equipadas en las montañas de Noruega."],
+  ["Bandidos de Northumbria","Northumbria Bandits",0,"Northhymbre",65.0,24.0,"Grupos de ladrones y desertores en el norte de Northumbria."],
+  ["Bandidos de Mercia","Mierce Bandits",0,"Mierce",44.0,-113.0,"Zona de aparición de bandidos en los caminos centrales de Mercia."],
+  ["Bandidos de Crafu (Yorkshire)","Crafu Bandits",0,"Northhymbre",46.0,-57.0,"Patrullas de forajidos al sur de Jorvik."],
+  ["Bandidos de las Tierras Altas","Alban Bandits",0,"Alban",25.0,188.0,"Asaltantes en el norte montañoso de Escocia."],
+  ["Bandidos de Aileach","Aileach Bandits",0,"Aileach",-72.0,94.0,"Bandas terrestres activas en el norte de Irlanda."],
+  ["Saqueadores de Anglia Oriental","Engla Coast Bandits",0,"East Engle",111.0,-158.0,"Saqueadores costeros vikingos cerca de Norwic y Dunwic."],
+  ["Saqueadores de Cornubia","Cornish Coast Bandits",0,"Cornubia",-86.0,-197.0,"Asaltantes frecuentes en las costas del suroeste inglés."],
+  ["Bandidos de Laigin","Leinster Bandits",0,"Laigin",-102.0,-29.0,"Grupos hostiles en el sureste de Irlanda."],
+  ["Bandidos de Frisia","Frisia Bandits",0,"Friese",203.0,-259.0,"Bandas activas al sur de Dorestad."],
+  ["Vikingos de Dinamarca","Denmark Bandits",0,"Danmark",253.284,-200.0,"Patrullas de vikingos pesados en Jutlandia: peligrosas al inicio."],
+  ["Piratas del Canal de la Mancha","The Channel Pirates",1,"West Seaxe",-59.0,-250.0,"Zona marítima peligrosa con flotas piratas patrullando el Canal."],
+  ["Piratas de la Bahía del Sur","Southern Bight Pirates",1,"Friese",150.0,-204.0,"Flotas vikingas en la ruta marítima entre Inglaterra, Frisia y Ribe."],
+  ["Piratas del Mar de Irlanda","Irish Sea Pirates",1,"Laithlind",-62.0,-21.0,"Aguas peligrosas entre Dubh Linn, Gales y la Isla de Man."],
+  ["Piratas del Fiordo de Forth","Firth of Forth Pirates",1,"Alban",105.0,84.0,"Flotas piratas vigilando la costa este de Escocia y Cell Rigmonaid."],
+  ["Piratas del Skagerrak","Skagerrak Pirates",1,"Northvegr",213.0,49.0,"Flotas saqueadoras en la ruta marítima entre Dinamarca (Ribe) y Noruega (Tunsberg)."],
+  ["Piratas del Fiordo de Clyde","Firth of Clyde Pirates",1,"Alt Clut",-16.0,78.0,"Barcos piratas entre Escocia y el norte de Irlanda."]
+];
+
+// Construir catálogo unificado (398 ubicaciones)
+const ALL_PLACES = [];
+let uid = 1;
+
+function addPlace(obj) {
+  const ov = getOverride(obj.name, obj.origName);
+  obj.id = uid++;
+  obj.x = ov ? ov.x : toMapX(obj.gx);
+  obj.y = ov ? ov.y : toMapY(obj.gy);
+  ALL_PLACES.push(obj);
+}
+
+RAW_TOWNS.forEach(([name, modern, kingdom, gx, gy, port, goods, workshop, note]) => {
+  addPlace({ name, modern, type:"town", kingdom, gx, gy, port: !!port, goods, workshop, desc: note || `Ciudad de ${kLabel(kingdom)} (actual ${modern}).` });
+});
+RAW_CASTLES.forEach(([name, modern, kingdom, gx, gy, port]) => {
+  addPlace({ name, modern, type:"castle", kingdom, gx, gy, port: !!port, goods:"", workshop:"", desc: `Castillo o fortaleza de ${kLabel(kingdom)} (zona actual: ${modern}).` });
+});
+RAW_VILLAGES.forEach(([name, parent, kingdom, gx, gy, alias]) => {
+  addPlace({
+    name, modern: alias ? `${alias} · Aldea de ${parent}` : `Aldea de ${parent}`,
+    type:"village", kingdom, parent, gx, gy, port: name === "Doccinga",
+    goods: ["East Engle","Mierce","Northhymbre","West Seaxe"].includes(kingdom)
+      ? "Lana barata, grano, ganado"
+      : (["Northvegr","Danmark"].includes(kingdom) ? "Madera, alquitrán, hierro, esteatita" : "Grano, lana, provisiones"),
+    workshop:"",
+    desc: name === "Doccinga"
+      ? "Aldea inicial del Modo Historia en Frisia (vinculada a Dorestad)."
+      : `Aldea de ${kLabel(kingdom)} vinculada a ${parent}. Ideal para comprar materias primas baratas.`
+  });
+});
+RAW_MONASTERIES.forEach(([name, kingdom, gx, gy, desc]) => {
+  addPlace({ name, modern:"Monasterio", type:"monastery", kingdom, gx, gy, port:false, goods:"", workshop:"", desc });
+});
+RAW_SPECIALS.forEach(([name, origName, type, kingdom, gx, gy, desc]) => {
+  addPlace({ name, origName, modern: `En el mapa: ${origName}`, type, kingdom, gx, gy, port:false, goods:"", workshop:"", desc });
+});
+RAW_RESOURCES.forEach(([name, origName, kingdom, gx, gy, desc]) => {
+  addPlace({ name, origName, modern: `En el mapa: ${origName}`, type:"resource", kingdom, gx, gy, port:false, goods:"", workshop:"", desc });
+});
+RAW_TRAINING.forEach(([name, origName, kingdom, gx, gy, desc]) => {
+  addPlace({ name, origName, modern: `Entrenamiento · ${origName}`, type:"training", kingdom, gx, gy, port:false, goods:"", workshop:"", desc });
+});
+RAW_FARMS.forEach(([name, origName, kingdom, gx, gy, desc]) => {
+  addPlace({ name, origName, modern: `Granja · ${origName}`, type:"farm", kingdom, gx, gy, port:false, goods:"Grano, víveres", workshop:"", desc });
+});
+RAW_INFRA.forEach(([name, origName, subtype, kingdom, gx, gy, desc]) => {
+  addPlace({ name, origName, subtype, modern: subtype === "jetty" ? "Embarcadero costero" : "Puente fluvial", type:"infra", kingdom, gx, gy, port: subtype === "jetty", goods:"", workshop:"", desc });
+});
+RAW_DANGER.forEach(([name, origName, sea, kingdom, gx, gy, desc]) => {
+  addPlace({ name, origName, sea: !!sea, modern: sea ? "Zona pirata marítima" : "Zona de bandidos terrestres", type:"danger", kingdom, gx, gy, port:false, goods:"", workshop:"", desc });
+});
+
+// ==================== 3. ESTADO Y UTILIDADES ====================
+const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+const state = {
+  zoom: 1, panX: 0, panY: 0,
+  typeFilter: "all", kingdomFilter: "all", onlyPort: false, onlyShop: false, query: "",
+  selected: null, addPinMode: false, editMode: false,
+  customPins: JSON.parse(localStorage.getItem("vc_custom_pins_v2") || "[]")
+};
+
+const el = id => document.getElementById(id);
+const svgNS = "http://www.w3.org/2000/svg";
+function mk(tag, attrs = {}) {
+  const n = document.createElementNS(svgNS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+}
+function getInvScale() {
+  const visualScale = Math.min(2.2, Math.pow(Math.max(1, state.zoom), 0.28));
+  return visualScale / Math.max(1, state.zoom);
+}
+
+// ==================== 4. RENDER DEL MAPA ====================
+function renderRoutes() {
+  const rl = el("routesLayer"); rl.innerHTML = "";
+  const byName = n => ALL_PLACES.find(p => p.name === n);
+  const pairs = [
+    ["Ribe", "Tunsberg", "#f0cb75", "url(#arrowGold)", -45],
+    ["Ribe", "Dunwic", "#58b9e6", "url(#arrowCyan)", -35],
+    ["Dunwic", "Lundenwic", "#58b9e6", "url(#arrowCyan)", 20],
+    ["Dunwic", "Jorvik", "#48b885", "url(#arrowGold)", 35],
+    ["Jorvik", "Ribe", "#f0cb75", "url(#arrowGold)", -40]
+  ];
+  pairs.forEach(([n1, n2, color, marker, curve]) => {
+    const a = byName(n1), b = byName(n2);
+    if (!a || !b) return;
+    const mx = (a.x + b.x) / 2 + curve;
+    const my = (a.y + b.y) / 2 + curve * 0.6;
+    rl.appendChild(mk("path", {
+      class: "route-line", stroke: color, "marker-end": marker,
+      d: `M ${a.x},${a.y} Q ${mx},${my} ${b.x},${b.y}`
+    }));
+  });
+}
+
+function renderMap() {
+  renderRoutes();
+
+  const kl = el("kingdomsLayer"); kl.innerHTML = "";
+  KINGDOMS.forEach(k => {
+    const kg = mk("g", { class: "keep-size", "data-x": k.x, "data-y": k.y });
+    const t = mk("text", { x: 0, y: 0, "text-anchor":"middle", class:"kingdom-label" });
+    t.textContent = k.short;
+    kg.appendChild(t);
+    kl.appendChild(kg);
+  });
+
+  const layers = {
+    town: el("townsLayer"),
+    castle: el("castlesLayer"),
+    village: el("villagesLayer"),
+    monastery: el("monasteriesLayer"),
+    special: el("specialsLayer"),
+    hof: el("specialsLayer"),
+    resource: el("resourcesLayer"),
+    training: el("trainingFarmsLayer"),
+    farm: el("trainingFarmsLayer"),
+    infra: el("infraLayer"),
+    danger: el("dangerMarkersLayer")
+  };
+  Object.values(layers).forEach(l => l.innerHTML = "");
+  el("workshopsLayer").innerHTML = "";
+  el("dangerAreasLayer").innerHTML = "";
+
+  ALL_PLACES.forEach(p => {
+    const editedCls = getOverride(p.name, p.origName) ? " is-edited" : "";
+    const g = mk("g", {
+      class: "marker-node keep-size" + editedCls,
+      "data-id": p.id, "data-x": p.x, "data-y": p.y,
+      style: "cursor:pointer"
+    });
+
+    if (p.type === "town") {
+      g.appendChild(mk("circle", { cx: 0, cy: 0, r: 5.5, fill: "#d9a441", stroke: "#0b1218", "stroke-width": 1.6 }));
+      if (p.port) g.appendChild(mk("circle", { cx: 0, cy: 0, r: 8.2, fill: "none", stroke: "#58b9e6", "stroke-width": 1, "stroke-dasharray":"2 2" }));
+      const lbl = mk("text", { x: 7.5, y: 3, class: "map-label", style: "font-size:9.5px;" });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+
+      if (p.workshop) {
+        const wg = mk("g", { class: "keep-size", "data-town-id": p.id, "data-x": p.x, "data-y": p.y, style: "pointer-events:none" });
+        wg.appendChild(mk("circle", { cx: -7.5, cy: -7.5, r: 5, fill: "#1b2836", stroke: "#f0cb75", "stroke-width": 1.2 }));
+        const wt = mk("text", { x: -7.5, y: -4.8, "text-anchor":"middle", fill:"#f0cb75", "font-size":"7px" });
+        wt.textContent = "⚒";
+        wg.appendChild(wt);
+        el("workshopsLayer").appendChild(wg);
+      }
+    } else if (p.type === "castle") {
+      g.appendChild(mk("rect", { x: -3.4, y: -3.4, width: 6.8, height: 6.8, rx: 1.2, fill: "#58b9e6", stroke: "#0b1218", "stroke-width": 1.2 }));
+      const lbl = mk("text", { x: 5.5, y: 2.5, class: "map-label", style: "font-size:8px; fill:#cde8f7;" });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+    } else if (p.type === "village") {
+      g.appendChild(mk("circle", { cx: 0, cy: 0, r: 2.7, fill: "#67d69e", stroke: "#0b1218", "stroke-width": 0.9 }));
+      const lbl = mk("text", { x: 4.5, y: 2.5, class: "map-label", style: "font-size:7.6px; fill:#b6ebd0;" });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+    } else if (p.type === "monastery") {
+      g.appendChild(mk("polygon", { points: "0,-4.4 4,0 0,4.4 -4,0", fill: "#f2b48d", stroke: "#0b1218", "stroke-width": 1.2 }));
+      const lbl = mk("text", { x: 6, y: 2.5, class: "map-label", style: "font-size:7.8px; fill:#f2b48d;" });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+    } else if (p.type === "resource") {
+      g.appendChild(mk("rect", { x: -2.8, y: -2.8, width: 5.6, height: 5.6, fill: "#b8cad9", stroke: "#0b1218", "stroke-width": 1 }));
+      const lbl = mk("text", { x: 5, y: 2.5, class: "map-label", style: "font-size:7.5px; fill:#d8e6f2;" });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+    } else if (p.type === "training") {
+      g.appendChild(mk("polygon", { points: "0,-4.5 4.2,3.5 -4.2,3.5", fill: "#6eb4ff", stroke: "#0b1218", "stroke-width": 1.2 }));
+      const lbl = mk("text", { x: 6, y: 2.5, class: "map-label", style: "font-size:7.6px; fill:#9bcaff;" });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+    } else if (p.type === "farm") {
+      g.appendChild(mk("circle", { cx: 0, cy: 0, r: 3.1, fill: "#a8d672", stroke: "#0b1218", "stroke-width": 1 }));
+      const lbl = mk("text", { x: 5, y: 2.5, class: "map-label", style: "font-size:7.5px; fill:#c9eb9e;" });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+    } else if (p.type === "infra") {
+      if (p.subtype === "jetty") {
+        g.appendChild(mk("polygon", { points: "0,-4.2 3.8,0 0,4.2 -3.8,0", fill: "#4ecdc4", stroke: "#0b1218", "stroke-width": 1.1 }));
+      } else {
+        g.appendChild(mk("rect", { x: -4.2, y: -2, width: 8.4, height: 4, rx: 1, fill: "#d99b66", stroke: "#0b1218", "stroke-width": 1 }));
+      }
+      const lbl = mk("text", { x: 6, y: 2.5, class: "map-label", style: `font-size:7.4px; fill:${p.subtype === "jetty" ? "#8ff0e8" : "#f0c197"};` });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+    } else if (p.type === "danger") {
+      // Halo de zona de patrulla en coordenadas reales del mapa
+      el("dangerAreasLayer").appendChild(mk("circle", {
+        "data-danger-id": p.id,
+        cx: p.x, cy: p.y, r: p.sea ? 26 : 19,
+        fill: p.sea ? "rgba(235, 100, 60, 0.16)" : "rgba(217, 76, 76, 0.16)",
+        stroke: p.sea ? "rgba(255, 145, 95, 0.55)" : "rgba(240, 110, 110, 0.55)",
+        "stroke-width": 1.2, "stroke-dasharray": "4 3", style: "pointer-events:none"
+      }));
+      g.appendChild(mk("circle", { cx: 0, cy: 0, r: 5.2, fill: p.sea ? "#9e3b1b" : "#8c2222", stroke: "#ff9c9c", "stroke-width": 1.2 }));
+      const ic = mk("text", { x: 0, y: 2.7, "text-anchor":"middle", fill:"#fff", "font-size":"7.5px", style:"pointer-events:none" });
+      ic.textContent = p.sea ? "☠" : "⚔";
+      g.appendChild(ic);
+      const lbl = mk("text", { x: 7, y: 2.5, class: "map-label", style: "font-size:7.8px; fill:#ffb3b3;" });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+    } else {
+      const col = p.type === "hof" ? "#e05a5a" : "#c292f2";
+      g.appendChild(mk("polygon", { points: "0,-5.2 4.8,0 0,5.2 -4.8,0", fill: col, stroke: "#0b1218", "stroke-width": 1.3 }));
+      const lbl = mk("text", { x: 6.5, y: 2.5, class: "map-label", style: `font-size:8px; fill:${col};` });
+      lbl.textContent = p.name;
+      g.appendChild(lbl);
+    }
+
+    g.addEventListener("mousedown", e => startDragNode(e, p, g));
+    g.addEventListener("click", ev => {
+      ev.stopPropagation();
+      if (state.editMode) return;
+      selectPlace(p, false);
+    });
+    layers[p.type].appendChild(g);
+  });
+
+  renderCustomPins();
+  updateEditCounter();
+  applyLayerVisibility();
+}
+
+function renderCustomPins() {
+  const g = el("customPinsLayer"); g.innerHTML = "";
+  const list = el("customPinsList"); list.innerHTML = "";
+  state.customPins.forEach((pin, idx) => {
+    const node = mk("g", { class: "keep-size", "data-x": pin.x, "data-y": pin.y });
+    node.appendChild(mk("circle", { cx: 0, cy: 0, r: 5.2, fill: "#ff6b9d", stroke: "#fff", "stroke-width": 1.5 }));
+    const t = mk("text", { x: 7, y: 3, class: "map-label", style: "fill:#ffb8d0; opacity:1;" });
+    t.textContent = "⚑ " + pin.name;
+    node.appendChild(t);
+    g.appendChild(node);
+
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex; justify-content:space-between; align-items:center; background:#121a22; padding:5px 8px; border-radius:5px; font-size:11.5px;";
+    row.innerHTML = `<span style="cursor:pointer" data-i="${idx}">⚑ ${pin.name}</span><button class="btn-ghost" style="padding:2px 6px; font-size:10px;" data-del="${idx}" title="Eliminar">✕</button>`;
+    row.querySelector("span").onclick = () => focusCoords(pin.x, pin.y, 2.5);
+    row.querySelector("button").onclick = () => {
+      state.customPins.splice(idx, 1);
+      localStorage.setItem("vc_custom_pins_v2", JSON.stringify(state.customPins));
+      renderCustomPins();
+      updateTransform();
+    };
+    list.appendChild(row);
+  });
+}
+
+function applyLayerVisibility() {
+  el("townsLayer").style.display = el("chkTowns").checked ? "" : "none";
+  el("castlesLayer").style.display = el("chkCastles").checked ? "" : "none";
+  const showVillages = el("chkVillages").checked || state.zoom >= 2.2;
+  el("villagesLayer").style.display = showVillages ? "" : "none";
+  el("monasteriesLayer").style.display = el("chkMonasteries").checked ? "" : "none";
+  el("specialsLayer").style.display = el("chkSpecials").checked ? "" : "none";
+  el("resourcesLayer").style.display = el("chkResources").checked ? "" : "none";
+  el("trainingFarmsLayer").style.display = el("chkTrainingFarms").checked ? "" : "none";
+  el("infraLayer").style.display = el("chkInfra").checked ? "" : "none";
+  const showDanger = el("chkDanger").checked;
+  el("dangerAreasLayer").style.display = showDanger ? "" : "none";
+  el("dangerMarkersLayer").style.display = showDanger ? "" : "none";
+  el("kingdomsLayer").style.display = el("chkKingdoms").checked ? "" : "none";
+  el("routesLayer").style.display = el("chkRoutes").checked ? "" : "none";
+  el("workshopsLayer").style.display = el("chkWorkshops").checked ? "" : "none";
+  el("customPinsLayer").style.display = el("chkCustom").checked ? "" : "none";
+
+  const showLabels = state.editMode || el("chkLabels").checked;
+  el("mapSvg").classList.toggle("hide-labels", !showLabels);
+  el("mapSvg").classList.toggle("edit-active", state.editMode);
+
+  const pill = el("zoomStatus");
+  pill.classList.toggle("edit-pill", state.editMode);
+  if (!dragItem) {
+    pill.textContent = state.editMode
+      ? `🛠 MODO EDITOR (${Math.round(state.zoom * 100)}%) · Arrastra cualquier punto para ajustar`
+      : `Zoom: ${Math.round(state.zoom * 100)}% · ${showVillages ? "Aldeas visibles" : "Acerca (≥220%) para ver aldeas"}`;
+  }
+}
+
+// ==================== 5. ZOOM, PANEO, ENFOQUE Y EDITOR ====================
+function updateTransform() {
+  el("viewport").setAttribute("transform", `translate(${state.panX} ${state.panY}) scale(${state.zoom})`);
+  const inv = getInvScale();
+
+  document.querySelectorAll(".keep-size").forEach(n => {
+    const x = n.getAttribute("data-x"), y = n.getAttribute("data-y");
+    n.setAttribute("transform", `translate(${x} ${y}) scale(${inv})`);
+  });
+
+  const kOpacity = Math.max(0, Math.min(1, 1 - (state.zoom - 1.8) / 1.4));
+  el("kingdomsLayer").style.opacity = kOpacity;
+  applyLayerVisibility();
+}
+
+function focusCoords(x, y, targetZoom = 3.2) {
+  state.zoom = Math.max(state.zoom, targetZoom);
+  state.panX = 500 - x * state.zoom;
+  state.panY = 560 - y * state.zoom;
+  updateTransform();
+}
+
+function selectPlace(p, doFocus = true) {
+  state.selected = p;
+  if (p.type === "village") el("chkVillages").checked = true;
+  if (p.type === "castle") el("chkCastles").checked = true;
+  if (p.type === "monastery") el("chkMonasteries").checked = true;
+  if (p.type === "resource") el("chkResources").checked = true;
+  if (p.type === "training" || p.type === "farm") el("chkTrainingFarms").checked = true;
+  if (p.type === "infra") el("chkInfra").checked = true;
+  if (p.type === "danger") el("chkDanger").checked = true;
+  if (doFocus) focusCoords(p.x, p.y, p.type === "village" ? 4.2 : 3.2);
+
+  const fl = el("focusLayer"); fl.innerHTML = "";
+  const fg = mk("g", { class: "keep-size", "data-x": p.x, "data-y": p.y });
+  fg.appendChild(mk("circle", { cx: 0, cy: 0, r: 9, class: "pulse-ring" }));
+  fg.appendChild(mk("circle", { cx: 0, cy: 0, r: 4.5, fill: "none", stroke: "#fff", "stroke-width": 2 }));
+  fl.appendChild(fg);
+  updateTransform();
+
+  if (state.editMode) return;
+
+  el("infoTitle").textContent = p.name;
+  el("infoMeta").textContent = `${kLabel(p.kingdom)}${p.modern ? " · " + p.modern : ""}`;
+  el("infoDesc").textContent = p.desc + (p.goods ? ` Mercancías: ${p.goods}.` : "") + (p.workshop ? ` Taller sugerido: ${p.workshop}.` : "");
+
+  const tags = el("infoTags"); tags.innerHTML = "";
+  const typeLabel = {
+    town:"Ciudad", castle:"Castillo", village:"Aldea", special:"Especial",
+    monastery:"Monasterio", hof:"Templo pagano", resource:"Recurso / Ferry",
+    training:"Entrenamiento", farm:"Granja", infra: p.subtype === "jetty" ? "Embarcadero" : "Puente",
+    danger: p.sea ? "☠ Piratas" : "⚔ Bandidos"
+  }[p.type];
+  tags.innerHTML += `<span class="badge b-${p.type}">${typeLabel}</span>`;
+  if (p.port) tags.innerHTML += `<span class="badge b-castle">⚓ Puerto / Muelle</span>`;
+  if (p.workshop) tags.innerHTML += `<span class="badge b-town">⚒ Taller</span>`;
+
+  el("infoCard").classList.add("open");
+}
+
+let dragItem = null;
+function startDragNode(e, obj, node) {
+  if (!state.editMode || e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  dragItem = { obj, node };
+  node.classList.add("dragging-node");
+}
+
+function toggleEditMode() {
+  state.editMode = !state.editMode;
+  el("toggleEditBtn").textContent = state.editMode ? "Desactivar modo editor" : "Activar modo editor (Arrastrar)";
+  el("toggleEditBtn").classList.toggle("active-edit", state.editMode);
+  el("fabEditBtn").classList.toggle("active-edit", state.editMode);
+  if (state.editMode) el("infoCard").classList.remove("open");
+  updateTransform();
+}
+
+function updateEditCounter() {
+  const merged = { ...SAVED_COORDS, ...localCoords };
+  el("editCounter").textContent = `Ajustes manuales: ${Object.keys(merged).length}`;
+}
+
+const stage = el("stage");
+let dragging = false, startX = 0, startY = 0;
+
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  const rect = stage.getBoundingClientRect();
+  const factor = e.deltaY < 0 ? 1.35 : 0.74;
+  const nextZoom = Math.max(0.75, Math.min(20, state.zoom * factor));
+  const mx = ((e.clientX - rect.left) / rect.width) * 1000;
+  const my = ((e.clientY - rect.top) / rect.height) * 1120;
+  state.panX = mx - (mx - state.panX) * (nextZoom / state.zoom);
+  state.panY = my - (my - state.panY) * (nextZoom / state.zoom);
+  state.zoom = nextZoom;
+  updateTransform();
+}, { passive: false });
+
+stage.addEventListener("mousedown", e => {
+  if (e.shiftKey) {
+    const pt = clientToMap(e.clientX, e.clientY);
+    const coords = `x: ${Math.round(pt.x)}, y: ${Math.round(pt.y)}`;
+    if (navigator.clipboard) navigator.clipboard.writeText(coords).catch(() => {});
+    el("zoomStatus").textContent = `📍 Copiado: ${coords}`;
+    return;
+  }
+  if (state.addPinMode) {
+    const pt = clientToMap(e.clientX, e.clientY);
+    const name = el("pinName").value.trim() || `Marca #${state.customPins.length + 1}`;
+    state.customPins.push({ name, x: Math.round(pt.x), y: Math.round(pt.y) });
+    localStorage.setItem("vc_custom_pins_v2", JSON.stringify(state.customPins));
+    el("pinName").value = "";
+    state.addPinMode = false;
+    el("addPinModeBtn").textContent = "Colocar marcador (clic en el mapa)";
+    renderCustomPins();
+    updateTransform();
+    return;
+  }
+  dragging = true; startX = e.clientX; startY = e.clientY;
+});
+
+window.addEventListener("mousemove", e => {
+  if (dragItem) {
+    const pt = clientToMap(e.clientX, e.clientY);
+    const nx = Math.round(pt.x), ny = Math.round(pt.y);
+    const inv = getInvScale();
+    dragItem.obj.x = nx; dragItem.obj.y = ny;
+    dragItem.node.setAttribute("data-x", nx);
+    dragItem.node.setAttribute("data-y", ny);
+    dragItem.node.setAttribute("transform", `translate(${nx} ${ny}) scale(${inv})`);
+
+    const ws = el("workshopsLayer").querySelector(`[data-town-id="${dragItem.obj.id}"]`);
+    if (ws) {
+      ws.setAttribute("data-x", nx); ws.setAttribute("data-y", ny);
+      ws.setAttribute("transform", `translate(${nx} ${ny}) scale(${inv})`);
+    }
+    const da = el("dangerAreasLayer").querySelector(`[data-danger-id="${dragItem.obj.id}"]`);
+    if (da) { da.setAttribute("cx", nx); da.setAttribute("cy", ny); }
+    if (["Ribe","Tunsberg","Dunwic","Lundenwic","Jorvik"].includes(dragItem.obj.name)) renderRoutes();
+    el("zoomStatus").textContent = `🛠 Moviendo ${dragItem.obj.name}: x: ${nx}, y: ${ny}`;
+    return;
+  }
+  if (!dragging) return;
+  const rect = stage.getBoundingClientRect();
+  state.panX += (e.clientX - startX) * (1000 / rect.width);
+  state.panY += (e.clientY - startY) * (1120 / rect.height);
+  startX = e.clientX; startY = e.clientY;
+  updateTransform();
+});
+
+window.addEventListener("mouseup", () => {
+  if (dragItem) {
+    localCoords[dragItem.obj.name] = { x: dragItem.obj.x, y: dragItem.obj.y };
+    localStorage.setItem("vc_saved_coords_v2", JSON.stringify(localCoords));
+    dragItem.node.classList.remove("dragging-node");
+    dragItem.node.classList.add("is-edited");
+    updateEditCounter();
+    el("zoomStatus").textContent = `✔ Guardado ${dragItem.obj.name} (x: ${dragItem.obj.x}, y: ${dragItem.obj.y})`;
+    dragItem = null;
+  }
+  dragging = false;
+});
+
+function clientToMap(cx, cy) {
+  const svg = el("mapSvg");
+  const pt = svg.createSVGPoint();
+  pt.x = cx; pt.y = cy;
+  const loc = pt.matrixTransform(el("viewport").getScreenCTM().inverse());
+  return { x: loc.x, y: loc.y };
+}
+
+// ==================== 6. BUSCADOR Y FILTROS ====================
+function renderResults() {
+  const q = norm(state.query);
+  const filtered = ALL_PLACES.filter(p => {
+    if (state.typeFilter !== "all") {
+      if (state.typeFilter === "special") {
+        if (!["special","hof"].includes(p.type)) return false;
+      } else if (state.typeFilter === "resource") {
+        if (!["resource","training","farm"].includes(p.type)) return false;
+      } else if (p.type !== state.typeFilter) return false;
+    }
+    if (state.kingdomFilter !== "all" && p.kingdom !== state.kingdomFilter) return false;
+    if (state.onlyPort && !p.port) return false;
+    if (state.onlyShop && !p.workshop) return false;
+    if (q) {
+      const hay = norm(`${p.name} ${p.origName || ""} ${p.modern} ${p.kingdom} ${kFull(p.kingdom)} ${p.parent || ""} ${p.goods} ${p.desc}`);
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  el("matchCount").textContent = `${filtered.length} de ${ALL_PLACES.length} ubicaciones`;
+  const list = el("resultsList"); list.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  const typeNames = {
+    town:"Ciudad", castle:"Castillo", village:"Aldea", special:"Especial",
+    monastery:"Monasterio", hof:"Templo", resource:"Recurso",
+    training:"Entreno", farm:"Granja", infra:"Puente/Muelle", danger:"Peligro"
+  };
+
+  filtered.slice(0, 160).forEach(p => {
+    const div = document.createElement("div");
+    div.className = "item" + (state.selected && state.selected.id === p.id ? " selected" : "");
+    div.innerHTML = `
+      <div class="item-top">
+        <span class="item-name">${p.name}${p.port ? " ⚓" : ""}</span>
+        <span class="badge b-${p.type}">${typeNames[p.type]}</span>
+      </div>
+      <div class="item-sub">${kLabel(p.kingdom)}${p.modern ? " · " + p.modern : ""}</div>
+    `;
+    div.onclick = () => {
+      selectPlace(p, true);
+      if (window.innerWidth <= 820) el("sidebar").classList.add("collapsed");
+    };
+    frag.appendChild(div);
+  });
+
+  if (filtered.length > 160) {
+    const more = document.createElement("div");
+    more.style.cssText = "text-align:center; font-size:11px; color:var(--muted); padding:6px;";
+    more.textContent = `Mostrando 160 de ${filtered.length}. Escribe para refinar la búsqueda.`;
+    frag.appendChild(more);
+  }
+  list.appendChild(frag);
+}
+
+// ==================== 7. CALCULADORA DE RUTAS ====================
+function populateRouteSelects() {
+  const from = el("routeFrom"), to = el("routeTo");
+  const sorted = [...ALL_PLACES].filter(p => p.type !== "danger").sort((a,b) => a.name.localeCompare(b.name, "es"));
+  sorted.forEach(p => {
+    const txt = `${p.name} (${kLabel(p.kingdom)})${p.port ? " ⚓" : ""}`;
+    from.add(new Option(txt, p.id));
+    to.add(new Option(txt, p.id));
+  });
+  const ribe = ALL_PLACES.find(p => p.name === "Ribe");
+  const dunwic = ALL_PLACES.find(p => p.name === "Dunwic");
+  if (ribe) from.value = ribe.id;
+  if (dunwic) to.value = dunwic.id;
+}
+
+function calculateRoute() {
+  const a = ALL_PLACES.find(p => p.id == el("routeFrom").value);
+  const b = ALL_PLACES.find(p => p.id == el("routeTo").value);
+  if (!a || !b) return;
+
+  const dist = Math.hypot(b.x - a.x, b.y - a.y);
+  const seaDays = (dist / 245).toFixed(1);
+  const landDays = (dist / 130).toFixed(1);
+
+  const ml = el("measureLayer"); ml.innerHTML = "";
+  ml.appendChild(mk("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "#ffca58", "stroke-width": 2.6, "stroke-dasharray": "6 4" }));
+  ml.appendChild(mk("circle", { cx: a.x, cy: a.y, r: 6, fill: "none", stroke: "#48b885", "stroke-width": 2.2 }));
+  ml.appendChild(mk("circle", { cx: b.x, cy: b.y, r: 6, fill: "none", stroke: "#ffca58", "stroke-width": 2.2 }));
+
+  let html = `<div class="alert alert-ok">
+    <strong>${a.name} → ${b.name}</strong><br>
+    ⚓ En <strong>barco</strong>: ~<strong>${seaDays} días</strong><br>
+    🥾 Por tierra: ~<strong>${landDays} días</strong>
+  </div>`;
+  if (!a.port || !b.port) {
+    html += `<div class="alert alert-warn">Uno de los destinos no tiene puerto directo: tendrás que desembarcar en la costa más cercana.</div>`;
+  }
+  el("routeOutput").innerHTML = html;
+}
+
+// ==================== 8. INICIALIZACIÓN ====================
+function init() {
+  el("totalCountLabel").textContent = `${ALL_PLACES.length} ubicaciones reales · 21 reinos`;
+  const ks = el("kingdomSelect");
+  KINGDOMS.forEach(k => ks.add(new Option(k.name, k.id)));
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".tab-btn, .tab-body").forEach(n => n.classList.remove("active"));
+      btn.classList.add("active");
+      el("tab-" + btn.dataset.tab).classList.add("active");
+    };
+  });
+
+  el("searchInput").addEventListener("input", e => { state.query = e.target.value; renderResults(); });
+  el("kingdomSelect").addEventListener("change", e => { state.kingdomFilter = e.target.value; renderResults(); });
+  document.querySelectorAll("#typeChips .chip").forEach(ch => {
+    ch.onclick = () => {
+      document.querySelectorAll("#typeChips .chip").forEach(c => c.classList.remove("active"));
+      ch.classList.add("active");
+      state.typeFilter = ch.dataset.type;
+      if (state.typeFilter === "village") { el("chkVillages").checked = true; applyLayerVisibility(); }
+      if (state.typeFilter === "resource") { el("chkResources").checked = true; el("chkTrainingFarms").checked = true; applyLayerVisibility(); }
+      if (state.typeFilter === "infra") { el("chkInfra").checked = true; applyLayerVisibility(); }
+      if (state.typeFilter === "danger") { el("chkDanger").checked = true; applyLayerVisibility(); }
+      renderResults();
+    };
+  });
+  el("portChip").onclick = () => { state.onlyPort = !state.onlyPort; el("portChip").classList.toggle("active", state.onlyPort); renderResults(); };
+  el("shopChip").onclick = () => { state.onlyShop = !state.onlyShop; el("shopChip").classList.toggle("active", state.onlyShop); renderResults(); };
+
+  ["chkTowns","chkCastles","chkVillages","chkMonasteries","chkSpecials","chkResources","chkTrainingFarms","chkInfra","chkDanger","chkKingdoms","chkLabels","chkRoutes","chkWorkshops","chkCustom"]
+    .forEach(id => el(id).addEventListener("change", applyLayerVisibility));
+
+  el("zoomInBtn").onclick = () => { state.zoom = Math.min(20, state.zoom * 1.35); updateTransform(); };
+  el("zoomOutBtn").onclick = () => { state.zoom = Math.max(0.75, state.zoom * 0.74); updateTransform(); };
+  el("resetViewBtn").onclick = () => { state.zoom = 1; state.panX = 0; state.panY = 0; updateTransform(); };
+  el("toggleEditBtn").onclick = toggleEditMode;
+  el("fabEditBtn").onclick = toggleEditMode;
+
+  el("btnCopyCoords").onclick = () => {
+    const merged = { ...SAVED_COORDS, ...localCoords };
+    const lines = Object.entries(merged)
+      .sort((a, b) => a[0].localeCompare(b[0], "es"))
+      .map(([k, v]) => `  ${JSON.stringify(k)}: { x: ${v.x}, y: ${v.y} }`);
+    const code = `const SAVED_COORDS = {\n${lines.join(",\n")}\n};`;
+    const done = () => {
+      el("copyFeedback").textContent = `✔ Copiados ${lines.length} ajustes.`;
+      setTimeout(() => el("copyFeedback").textContent = "", 5000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done).catch(() => fallbackCopy(code, done));
+    } else {
+      fallbackCopy(code, done);
+    }
+  };
+
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    cb();
+  }
+
+  el("btnResetCoords").onclick = () => {
+    if (!confirm("¿Borrar los ajustes manuales guardados en este navegador?")) return;
+    localStorage.removeItem("vc_saved_coords_v2");
+    location.reload();
+  };
+
+  el("infoClose").onclick = () => el("infoCard").classList.remove("open");
+  el("menuToggle").onclick = () => el("sidebar").classList.toggle("collapsed");
+  el("btnSetFrom").onclick = () => { if (state.selected) { el("routeFrom").value = state.selected.id; calculateRoute(); } };
+  el("btnSetTo").onclick = () => { if (state.selected) { el("routeTo").value = state.selected.id; calculateRoute(); } };
+
+  el("calcRouteBtn").onclick = calculateRoute;
+  el("clearRouteBtn").onclick = () => { el("measureLayer").innerHTML = ""; el("routeOutput").innerHTML = ""; };
+  el("addPinModeBtn").onclick = () => {
+    state.addPinMode = !state.addPinMode;
+    el("addPinModeBtn").textContent = state.addPinMode ? "Haz clic en el mapa para fijar..." : "Colocar marcador (clic en el mapa)";
+  };
+
+  renderMap();
+  populateRouteSelects();
+  renderResults();
+  updateTransform();
+}
+init();
+</script>
+<script src="parte2.js"></script>
+<script src="parte3.js"></script>
+<script src="parte4.js"></script>
+</body>
+</html>
